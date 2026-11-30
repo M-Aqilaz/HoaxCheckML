@@ -1,0 +1,18 @@
+[Unit]
+Description=HoaxCheckML - Machine Learning Fake News Detector Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/var/www/HoaxCheckML
+Environment="PATH=/var/www/HoaxCheckML/web/.venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONPATH=/var/www/HoaxCheckML"
+ExecStart=/var/www/HoaxCheckML/web/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:5000 --timeout 120 --access-logfile - --error-logfile - web.app:app
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

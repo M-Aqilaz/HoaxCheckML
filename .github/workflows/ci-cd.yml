@@ -1,0 +1,97 @@
+name: CI/CD Pipeline - HoaxCheckML
+
+on:
+  push:
+    branches: [ "main", "develop" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+  workflow_dispatch:
+
+jobs:
+  # ========================================================
+  # STAGE 1: CONTINUOUS INTEGRATION (CI)
+  # ========================================================
+  ci:
+    name: Code Quality & Automated Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r web/requirements.txt
+          pip install pytest flake8
+
+      - name: Lint and Syntax Check
+        run: |
+          # Stop build if there are syntax errors or undefined names
+          flake8 web/ --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Run Unit & Integration Tests
+        run: |
+          pytest tests/ -v
+
+  # ========================================================
+  # STAGE 2: CONTINUOUS DEPLOYMENT (CD)
+  # ========================================================
+  cd:
+    name: Deploy to VPS
+    needs: [ci]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            TARGET_DIR="${{ secrets.VPS_TARGET_DIR || '/var/www/HoaxCheckML' }}"
+            echo "🚀 Memulai deployment ke ${TARGET_DIR}..."
+
+            if [ ! -d "$TARGET_DIR" ]; then
+              echo "❌ Direktori $TARGET_DIR tidak ditemukan di VPS!"
+              echo "Silakan jalankan skrip deployment/setup_vps.sh terlebih dahulu di VPS Anda."
+              exit 1
+            fi
+
+            cd "$TARGET_DIR"
+
+            echo "📥 Mengambil kode terbaru dari GitHub..."
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "📦 Memperbarui dependensi Python..."
+            if [ -d "web/.venv" ]; then
+              source web/.venv/bin/activate
+            elif [ -d ".venv" ]; then
+              source .venv/bin/activate
+            else
+              python3 -m venv web/.venv
+              source web/.venv/bin/activate
+            fi
+
+            pip install --upgrade pip
+            pip install -r web/requirements.txt
+
+            echo "🔄 Merestart service systemd (hoaxcheck)..."
+            sudo systemctl restart hoaxcheck
+
+            echo "🩺 Mengecek status service..."
+            if sudo systemctl is-active --quiet hoaxcheck; then
+              echo "✅ Service hoaxcheck aktif dan berhasil berjalan normal!"
+            else
+              echo "❌ Gagal merestart service hoaxcheck!"
+              sudo journalctl -u hoaxcheck -n 30 --no-pager
+              exit 1
+            fi
