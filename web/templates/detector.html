@@ -715,28 +715,10 @@
                             oninput="updateWordCount()"></textarea>
                     </div>
 
-                    <!-- Model Selection -->
-                    <div class="mb-4">
-                        <label class="form-label small fw-bold text-dark mb-2 d-flex justify-content-between">
-                            <span><i class="bi bi-sliders2 me-1" style="color: var(--primary);"></i> Pilih Algoritma Machine Learning:</span>
-                            <span class="text-muted fw-normal" style="font-size: 11px;">1.500 Fitur TF-IDF</span>
-                        </label>
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <select id="modelSelect" class="form-select form-select-sm p-2 fw-medium border-light-subtle rounded-3">
-                                    <option value="bernoulli" selected>🏆 Bernoulli Naive Bayes (Akurasi 92.33%)</option>
-                                    <option value="multinomial">⚡ Multinomial Naive Bayes (Akurasi 89.20%)</option>
-                                    <option value="svm">🎯 Linear Support Vector Machine (Akurasi 89.00%)</option>
-                                    <option value="knn">📍 KNN Cosine Similarity (Akurasi 85.33%)</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="bg-light p-2 rounded-3 border d-flex align-items-center justify-content-between small text-muted">
-                                    <span>Pencegahan Data Leakage</span>
-                                    <span class="badge badge-primary-ds rounded-pill">Aktif (Tag Disaring)</span>
-                                </div>
-                            </div>
-                        </div>
+                    <!-- Info Model Aktif -->
+                    <div class="mb-3 bg-light px-3 py-2 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-2 small text-muted">
+                        <span><i class="bi bi-cpu me-1" style="color: var(--primary);"></i> Model Aktif: <strong class="text-dark">Bernoulli Naive Bayes</strong> (1.500 Fitur TF-IDF)</span>
+                        <span class="badge badge-primary-ds rounded-pill">Pencegahan Data Leakage: Aktif</span>
                     </div>
 
                     <!-- Action Buttons -->
@@ -1051,8 +1033,7 @@ async function runMLPrediction() {
         return;
     }
 
-    const modelSelect = document.getElementById("modelSelect");
-    const selectedModel = modelSelect ? modelSelect.value : "bernoulli";
+    const selectedModel = "bernoulli";
 
     const btnSubmit = document.getElementById("btnSubmit");
     const btnIcon = document.getElementById("btnIcon");
