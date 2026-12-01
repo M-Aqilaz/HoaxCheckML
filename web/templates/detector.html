@@ -734,45 +734,6 @@
 
                 </div>
             </div>
-
-            <!-- Petunjuk Literasi Digital -->
-            <div class="card-modern">
-                <div class="card-header-modern">
-                    <span class="card-header-title">
-                        <i class="bi bi-book fs-5" style="color: var(--primary);"></i>
-                        <span>Indikator Pola Manipulatif Disinformasi Indonesia</span>
-                    </span>
-                    <span class="badge badge-secondary-ds rounded-pill px-3 py-1" style="font-size: 11px;">Edukasi Literasi</span>
-                </div>
-                <div class="card-body p-4 small text-muted">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-broadcast text-danger me-1"></i> 1. Desakan Berantai (Forward Chain)</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Menyuruh menyebarkan ke grup WhatsApp dengan alasan <em>"sebelum dihapus pemerintah"</em> atau <em>"wajib dibagikan"</em>.</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-link-45deg text-warning me-1"></i> 2. Domain Phishing / Shortlink</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Menggunakan blogspot, s.id, atau domain acak untuk memancing pengisian NIK atau data rekening perbankan.</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-heart-pulse text-danger me-1"></i> 3. Narasi Panik / Sensasional</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Menyerang emosi (ketakutan, isu kesehatan ekstrem, atau janji bantuan tunai tanpa syarat logis).</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-building-check text-success me-1"></i> 4. Ketiadaan Atribusi Resmi</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Berita kredibel selalu menyebut nama pejabat, institusi resmi, atau rilis kantor berita negara (Antara News).</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- Kolom Kanan: Hasil Live Inference UI -->
@@ -1068,10 +1029,8 @@ async function runMLPrediction() {
         displayMLResult(data);
 
     } catch (err) {
-        console.warn("Backend API tidak merespon, beralih ke engine NLP client-side:", err);
-        const fallbackData = computeClientFallback(text, selectedModel);
-        lastVerificationResult = { ...fallbackData, text: text };
-        displayMLResult(fallbackData);
+        console.error("Gagal menghubungi Backend API:", err);
+        alert("Gagal terhubung ke server Machine Learning (/api/predict). Pastikan server Flask sedang berjalan.");
     } finally {
         if (btnSubmit) btnSubmit.disabled = false;
         if (btnIcon) btnIcon.className = "bi bi-search";
