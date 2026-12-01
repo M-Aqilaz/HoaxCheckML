@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HoaxCheck — Visualisasi Pipeline Machine Learning</title>
+    <title>HoaxCheck â€” Visualisasi Pipeline Machine Learning</title>
     <!-- Fonts: Design System Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -620,7 +620,7 @@
             <div class="pulse-dot"></div>
             <span class="text-white small fw-bold">Pipeline Aktif</span>
         </div>
-        <div class="mb-3" style="font-size: 11px; color: #797879;">Preprocessing → Feature → 9 Model → Evaluasi</div>
+        <div class="mb-3" style="font-size: 11px; color: #797879;">Preprocessing â†’ Feature â†’ 9 Model â†’ Evaluasi</div>
 
         <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-10">
             <span class="text-white-50 small"><i class="bi bi-person-circle me-1"></i>admin</span>
@@ -867,184 +867,6 @@
                             </div>
                             <div class="small text-muted" id="mathDetailsText">
                                 <!-- Calculation steps -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ================================================================= -->
-    <!-- SECTION 2: END-TO-END PIPELINE ARCHITECTURE FLOWCHART -->
-    <!-- ================================================================= -->
-    <div class="card-clean mb-4" id="tahap1">
-        <div class="card-header-clean d-flex justify-content-between align-items-center">
-            <span class="d-flex align-items-center gap-2">
-                <i class="bi bi-bezier2" style="color: var(--primary);"></i>
-                <span>Arsitektur & Alur Kerja End-to-End Riset Machine Learning</span>
-            </span>
-            <span class="badge bg-light text-muted border rounded-pill">Framework Pipeline Ilmiah</span>
-        </div>
-        <div class="card-body p-4">
-            <div class="row g-3">
-                <div class="col-lg-4 col-md-6">
-                    <div class="flow-card-node h-100">
-                        <div class="flow-step-badge">1</div>
-                        <h6 class="fw-bold mb-1">Koleksi & Konsolidasi Korpus</h6>
-                        <p class="small text-muted mb-2">
-                            Mengintegrasikan <strong>4,176</strong> aduan hoaks tervalidasi dari Komdigi dan <strong>878</strong> berita valid terkini yang di-scrape otomatis via RSS Antara News, CNN, dan CNBC.
-                        </p>
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill" style="font-size: 11px;">Hoaks Komdigi</span>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 11px;">RSS Media Kredibel</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="flow-card-node h-100" id="tahap2">
-                        <div class="flow-step-badge">2</div>
-                        <h6 class="fw-bold mb-1">Preprocessing & Anti-Leakage</h6>
-                        <p class="small text-muted mb-2">
-                            Menghilangkan tag buatan seperti <code>[HOAKS]</code> dan <code>(DISINFORMASI)</code> agar model tidak mengalami <em>data leakage</em>, membersihkan URL, regex simbol, dan case-folding.
-                        </p>
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="badge bg-light text-dark border rounded-pill" style="font-size: 11px;">Regex Stripping</span>
-                            <span class="badge bg-light text-dark border rounded-pill" style="font-size: 11px;">Case Folding</span>
-                            <span class="badge bg-light text-dark border rounded-pill" style="font-size: 11px;">Noise Filtering</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="flow-card-node h-100" id="tahap3">
-                        <div class="flow-step-badge">3</div>
-                        <h6 class="fw-bold mb-1">Penyeimbangan & Stratified Split</h6>
-                        <p class="small text-muted mb-2">
-                            Sampling data 1:1 seimbang (878 hoaks : 878 valid = 1,756 sampel). Pembagian <strong>80% Data Latih</strong> (1,404 baris) dan <strong>20% Data Uji</strong> (352 baris) secara terstratifikasi.
-                        </p>
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="badge badge-primary-ds rounded-pill" style="font-size: 11px;">Rasio 1:1 Balanced</span>
-                            <span class="badge badge-tertiary-ds rounded-pill" style="font-size: 11px;">Stratified 80/20</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="flow-card-node h-100">
-                        <div class="flow-step-badge">4</div>
-                        <h6 class="fw-bold mb-1">Vektorisasi Fitur (TF-IDF & Biner)</h6>
-                        <p class="small text-muted mb-2">
-                            Ekstraksi fitur Unigram & Bigram dengan <code>max_features=1500</code>. Transformasi biner kehadiran kata (<em>binary presence</em>) untuk Bernoulli Naive Bayes.
-                        </p>
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="badge bg-light text-dark border rounded-pill" style="font-size: 11px;">TF-IDF (1, 2) Gram</span>
-                            <span class="badge bg-light text-dark border rounded-pill" style="font-size: 11px;">Bernoulli Binarize</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="flow-card-node h-100" id="tahap4">
-                        <div class="flow-step-badge">5</div>
-                        <h6 class="fw-bold mb-1">Pelatihan 9 Model Klasifikasi</h6>
-                        <p class="small text-muted mb-2">
-                            Eksplorasi 3 rumpun algoritma: <strong>Naive Bayes</strong> (Bernoulli, Multinomial, Gaussian), <strong>SVM</strong> (Cosine, Euclidean, Manhattan), dan <strong>KNN</strong> (k=5).
-                        </p>
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 11px;">3 Probabilistik</span>
-                            <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill" style="font-size: 11px;">3 Hyperplane SVM</span>
-                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill" style="font-size: 11px;">3 Distance KNN</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-4 col-md-6">
-                    <div class="flow-card-node h-100" id="tahap5">
-                        <div class="flow-step-badge">6</div>
-                        <h6 class="fw-bold mb-1">Evaluasi Empiris & Deployment</h6>
-                        <p class="small text-muted mb-2">
-                            Validasi matriks konfusi (TP, FP, TN, FN), Akurasi, Precision, Recall, F1-Score, Waktu Inferensi, dan Konsumsi RAM. Bernoulli NB terpilih sebagai model operasional terbaik.
-                        </p>
-                        <div class="d-flex flex-wrap gap-1">
-                            <span class="badge badge-primary-ds rounded-pill" style="font-size: 11px;">Akurasi 92.33%</span>
-                            <span class="badge badge-secondary-ds rounded-pill" style="font-size: 11px;">Inferensi 7.5 ms</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ================================================================= -->
-    <!-- SECTION 3: PREPROCESSING & FEATURE EXTRACTION DEEP DIVE -->
-    <!-- ================================================================= -->
-    <div class="row g-3 mb-4">
-        <!-- Visualisasi Top Kata Paling Berpengaruh -->
-        <div class="col-lg-7">
-            <div class="card-clean mb-0">
-                <div class="card-header-clean d-flex flex-wrap justify-content-between align-items-center py-2 px-3 gap-2">
-                    <span class="d-flex align-items-center gap-2">
-                        <i class="bi bi-bar-chart-steps" style="color: var(--primary);"></i>
-                        <span class="fw-bold">Top Kata Berpengaruh (Log-Odds Ratio)</span>
-                    </span>
-                    <div class="btn-group btn-group-sm" role="group" id="filterTopWordsGroup">
-                        <button type="button" class="btn btn-outline-secondary active btn-sm py-0 px-2" onclick="setTopWordsFilter('all')">Semua (10)</button>
-                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="setTopWordsFilter('hoax')">Hoaks</button>
-                        <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" onclick="setTopWordsFilter('valid')">Valid</button>
-                    </div>
-                </div>
-                <div class="card-body p-3">
-                    <p class="text-muted mb-2" style="font-size: 0.78rem; line-height: 1.4;">
-                        Bobot log-likelihood: <code style="font-family: var(--font-code);">w = ln(P(kata|Hoaks)/P(kata|Valid))</code>. Merah = pemicu hoaks (+), Hijau = fakta jurnalistik (-).
-                    </p>
-                    <div style="position: relative; height: 210px; width: 100%; overflow: hidden;">
-                        <canvas id="topWordsChart"></canvas>
-                    </div>
-                    <!-- Chips kata ringkas -->
-                    <div class="d-flex flex-wrap gap-1 mt-2 pt-2 border-top" id="topWordsBadgesContainer" style="max-height: 52px; overflow-y: auto;">
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Analisis Preprocessing & Reduksi Noise -->
-        <div class="col-lg-5">
-            <div class="card-clean mb-0">
-                <div class="card-header-clean d-flex justify-content-between align-items-center py-2 px-3">
-                    <span class="d-flex align-items-center gap-2">
-                        <i class="bi bi-funnel" style="color: var(--primary);"></i>
-                        <span class="fw-bold">Statistik Preprocessing Teks</span>
-                    </span>
-                    <span class="badge bg-light text-muted border rounded-pill" style="font-size: 10px;">Noise Filtering</span>
-                </div>
-                <div class="card-body p-3">
-                    <div class="mb-2" style="position: relative; height: 125px; width: 100%; overflow: hidden;">
-                        <canvas id="lengthDistChart"></canvas>
-                    </div>
-
-                    <div class="p-2 bg-light rounded-3 border mb-2" style="font-size: 0.8rem;">
-                        <div class="d-flex align-items-center justify-content-between mb-1">
-                            <span class="fw-bold text-dark">Rata-rata Karakter:</span>
-                            <span class="badge bg-white text-dark border">65.6 → 56.2 Char</span>
-                        </div>
-                        <div class="progress" style="height: 6px;">
-                            <div class="progress-bar bg-success" role="progressbar" style="width: 85.7%" title="Panjang Bersih"></div>
-                            <div class="progress-bar bg-danger" role="progressbar" style="width: 14.3%" title="Noise Dibuang"></div>
-                        </div>
-                        <div class="d-flex justify-content-between text-muted mt-1" style="font-size: 10.5px;">
-                            <span>Teks Bersih (85.7%)</span>
-                            <span>Noise Tereliminasi (14.3%)</span>
-                        </div>
-                    </div>
-
-                    <!-- Callout Anti-Leakage Compact -->
-                    <div class="p-2 rounded-3" style="background-color: var(--tertiary-subtle); border: 1px solid var(--tertiary-border);">
-                        <div class="d-flex gap-2 align-items-start">
-                            <i class="bi bi-shield-exclamation text-primary" style="font-size: 1.1rem; line-height: 1;"></i>
-                            <div style="font-size: 11px; line-height: 1.35; color: #374151;">
-                                <strong style="color: var(--tertiary);">Pencegahan Data Leakage:</strong> Tag <code>[HOAKS]</code> dan <code>(DISINFORMASI)</code> dibuang di awal agar model tidak sekadar menghafal label buatan komdigi.
                             </div>
                         </div>
                     </div>
@@ -1486,7 +1308,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 scales: {
                     x: {
                         grid: { color: 'rgba(0,0,0,0.05)' },
-                        title: { display: true, text: '← Cenderung Valid  |  Cenderung Hoaks →', font: { weight: 'bold', size: 10 } }
+                        title: { display: true, text: 'â† Cenderung Valid  |  Cenderung Hoaks â†’', font: { weight: 'bold', size: 10 } }
                     },
                     y: {
                         grid: { display: false },
