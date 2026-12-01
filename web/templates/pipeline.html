@@ -582,17 +582,10 @@
     </div>
 
     <div class="nav flex-column mb-auto">
+        <div class="px-2 pt-1 pb-1 text-uppercase fw-bold" style="font-size: 10px; letter-spacing: 0.08em; color: #64748b;">Kelola &amp; Operasional</div>
         <a href="/detector" class="nav-item-custom">
             <i class="bi bi-cpu fs-5"></i>
             <span>Cek Hoaks (Live ML)</span>
-        </a>
-        <a href="/pipeline" class="nav-item-custom active">
-            <i class="bi bi-diagram-3-fill fs-5"></i>
-            <span>Pipeline Arsitektur ML</span>
-        </a>
-        <a href="/benchmark" class="nav-item-custom">
-            <i class="bi bi-graph-up-arrow fs-5"></i>
-            <span>Benchmark Riset ML</span>
         </a>
         <a href="/mobile-content" class="nav-item-custom">
             <i class="bi bi-phone fs-5"></i>
@@ -609,6 +602,16 @@
         <a href="/train" class="nav-item-custom">
             <i class="bi bi-gear-wide-connected fs-5"></i>
             <span>Train Model ML</span>
+        </a>
+
+        <div class="px-2 pt-3 pb-1 text-uppercase fw-bold border-top border-secondary border-opacity-10 mt-2" style="font-size: 10px; letter-spacing: 0.08em; color: #64748b;">Pengetahuan &amp; Riset</div>
+        <a href="/pipeline" class="nav-item-custom active">
+            <i class="bi bi-diagram-3-fill fs-5"></i>
+            <span>Pipeline Arsitektur ML</span>
+        </a>
+        <a href="/benchmark" class="nav-item-custom">
+            <i class="bi bi-graph-up-arrow fs-5"></i>
+            <span>Benchmark Riset ML</span>
         </a>
     </div>
 
@@ -634,29 +637,20 @@
     <!-- Page Header -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>
-            <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="badge badge-primary-ds rounded-pill px-3 py-1" style="font-size: 11px;">END-TO-END ML WORKFLOW</span>
-                <div class="ds-accent-lines">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
-            </div>
-            <h2 class="hero-title-gradient mb-1">Visualisasi Pipeline: Preprocessing s/d Evaluasi Model</h2>
-            <p class="text-muted small mb-0">Eksplorasi interaktif alur pemrosesan data, pembersihan anti-data leakage, ekstraksi fitur TF-IDF/Biner, komparasi 9 model, hingga confusion matrix empiris.</p>
+            <h2 class="hero-title-gradient mb-0 fs-4">Pipeline Arsitektur ML</h2>
         </div>
         <div class="d-flex gap-2">
-            <a href="#simulatorSection" class="btn btn-ds-primary">
+            <a href="#simulatorSection" class="btn btn-ds-primary btn-sm">
                 <i class="bi bi-play-circle-fill me-1"></i> Simulator Interaktif
             </a>
-            <a href="#evaluasiSection" class="btn btn-ds-outlined">
+            <a href="#evaluasiSection" class="btn btn-ds-outlined btn-sm">
                 <i class="bi bi-grid-3x3 me-1"></i> Confusion Matrix
             </a>
         </div>
     </div>
 
     <!-- Pipeline Visual Stepper / Interactive Anchor Navigation -->
-    <div class="card-clean p-4 mb-4">
+    <div class="card-clean p-3 mb-3">
         <div class="pipeline-stepper mb-0">
             <a href="#tahap1" class="step-node active">
                 <div class="step-circle"><i class="bi bi-database-fill-gear"></i></div>
