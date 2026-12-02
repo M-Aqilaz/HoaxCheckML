@@ -18,7 +18,28 @@ PROJECT_DIR = os.path.dirname(BASE_DIR)
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 KOMDIGI_PATH = os.path.join(PROJECT_DIR, "data", "komdigi_hoaks.csv")
 VALID_PATH = os.path.join(BASE_DIR, "uploads", "berita_valid_terbaru.csv")
-GOOGLE_FACT_CHECK_API_KEY = os.environ.get("GOOGLE_FACT_CHECK_API_KEY", "")
+
+
+def _load_env_key(key_name):
+    val = os.environ.get(key_name, "").strip()
+    if val:
+        return val
+    env_path = os.path.join(PROJECT_DIR, ".env")
+    if os.path.exists(env_path):
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        if k.strip() == key_name:
+                            return v.strip().strip('"').strip("'")
+        except Exception:
+            pass
+    return ""
+
+
+GOOGLE_FACT_CHECK_API_KEY = _load_env_key("GOOGLE_FACT_CHECK_API_KEY")
 
 
 def clean_text(text):
