@@ -236,6 +236,10 @@ class HoaxMLDetector:
             if prob_hoax < 0.85:
                 prob_hoax = max(prob_hoax, 0.96)
                 prob_valid = 1.0 - prob_hoax
+        elif (not has_suspicious_pattern) and ("Atribusi Sumber & Lembaga Formal" in patterns) and prob_hoax < 0.78:
+            # Kalibrasi teks berita formal (bebas pola manipulatif) yang kebetulan membahas topik bansos/sosial
+            prob_hoax = max(0.08, prob_hoax - 0.35)
+            prob_valid = 1.0 - prob_hoax
 
         is_hoax = prob_hoax >= 0.5
         confidence = (prob_hoax if is_hoax else (1.0 - prob_hoax)) * 100.0
@@ -389,6 +393,9 @@ class HoaxMLDetector:
             if prob_hoax < 0.85:
                 prob_hoax = max(prob_hoax, 0.96)
                 prob_valid = 1.0 - prob_hoax
+        elif (not has_suspicious) and ("Atribusi Sumber & Lembaga Formal" in patterns) and prob_hoax < 0.78:
+            prob_hoax = max(0.08, prob_hoax - 0.35)
+            prob_valid = 1.0 - prob_hoax
 
         is_hoax = prob_hoax >= 0.5
         confidence = (prob_hoax if is_hoax else prob_valid) * 100.0
