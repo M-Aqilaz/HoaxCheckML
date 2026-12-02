@@ -9,12 +9,28 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "cms_data.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "supabase_config.json")
 
-DEFAULT_URL = "https://jttyndtcfrdxdquoloin.supabase.co"
-DEFAULT_ANON_KEY = (
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
-    "eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0dHluZHRjZnJkeGRxdW9sb2luIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5ODM3MTMsImV4cCI6MjEwNzU1OTcxM30."
-    "wbOV_d9Y3tGs608fBsMFzUAz3b9mh5OCCRpxhylwSZc"
-)
+def _load_env_val(key_name, default=""):
+    val = os.environ.get(key_name, "").strip()
+    if val:
+        return val
+    env_path = os.path.join(os.path.dirname(BASE_DIR), ".env")
+    if os.path.exists(env_path):
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        if k.strip() == key_name:
+                            return v.strip().strip('"').strip("'")
+        except Exception:
+            pass
+    return default
+
+
+DEFAULT_URL = _load_env_val("SUPABASE_URL", "")
+DEFAULT_ANON_KEY = _load_env_val("SUPABASE_ANON_KEY", "")
+DEFAULT_SERVICE_KEY = _load_env_val("SUPABASE_SERVICE_ROLE_KEY", "")
 
 
 def get_config():
