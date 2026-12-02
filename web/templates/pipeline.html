@@ -655,7 +655,7 @@
             <a href="#tahap1" class="step-node active">
                 <div class="step-circle"><i class="bi bi-database-fill-gear"></i></div>
                 <div class="step-label">1. Ingestion & Balance</div>
-                <div class="step-sublabel">4,176 Hoaks vs 878 Valid</div>
+                <div class="step-sublabel">{{ stats.total_hoax_raw }} Hoaks : {{ stats.total_valid_raw }} Valid</div>
             </a>
             <a href="#tahap2" class="step-node active">
                 <div class="step-circle"><i class="bi bi-funnel-fill"></i></div>
@@ -700,7 +700,7 @@
             <div class="metric-mini-card">
                 <div class="metric-mini-label mb-1">Balanced Dataset 1:1</div>
                 <div class="metric-mini-value" style="color: var(--primary);">{{ stats.balanced_total | default(1756) }}</div>
-                <div class="small text-muted mt-1">878 Hoaks : 878 Valid</div>
+                <div class="small text-muted mt-1">{{ stats.total_hoax_raw }} Hoaks : {{ stats.total_valid_raw }} Valid</div>
             </div>
         </div>
         <div class="col-md-3 col-sm-6">
