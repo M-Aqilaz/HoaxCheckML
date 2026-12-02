@@ -4,6 +4,8 @@ import math
 import time
 import json
 import pickle
+import urllib.request
+import urllib.parse
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import BernoulliNB, MultinomialNB
@@ -16,6 +18,7 @@ PROJECT_DIR = os.path.dirname(BASE_DIR)
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 KOMDIGI_PATH = os.path.join(PROJECT_DIR, "data", "komdigi_hoaks.csv")
 VALID_PATH = os.path.join(BASE_DIR, "uploads", "berita_valid_terbaru.csv")
+GOOGLE_FACT_CHECK_API_KEY = os.environ.get("GOOGLE_FACT_CHECK_API_KEY", "AIzaSyCmJReObkefp_6EtrsMtPICEi0YR-ZJ-QY")
 
 
 def clean_text(text):
@@ -173,6 +176,38 @@ class HoaxMLDetector:
 
         return patterns, (has_chain or has_urgency or has_phishing)
 
+    def check_google_fact_check(self, text):
+        """Cek klaim ke Google Fact Check Tools API (opsional, timeout cepat)."""
+        if not GOOGLE_FACT_CHECK_API_KEY:
+            return {"status": "disabled", "claims": []}
+        try:
+            # Ambil maks 120 karakter pertama yang bersih sebagai query
+            query_text = re.sub(r"\s+", " ", clean_text(text))[:120].strip()
+            if len(query_text) < 5:
+                return {"status": "skipped", "claims": []}
+            url = "https://factchecktools.googleapis.com/v1alpha1/claims:search?" + urllib.parse.urlencode({
+                "query": query_text,
+                "languageCode": "id",
+                "key": GOOGLE_FACT_CHECK_API_KEY
+            })
+            with urllib.request.urlopen(url, timeout=3) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                claims = data.get("claims", [])
+                if not claims:
+                    return {"status": "not_found", "claims": []}
+                top_claim = claims[0]
+                review = (top_claim.get("claimReview") or [{}])[0]
+                return {
+                    "status": "found",
+                    "claims_count": len(claims),
+                    "claim_text": top_claim.get("text", ""),
+                    "rating": review.get("textualRating", ""),
+                    "publisher": (review.get("publisher") or {}).get("name", ""),
+                    "url": review.get("url", "")
+                }
+        except Exception:
+            return {"status": "error", "claims": []}
+
     def predict(self, text, model_name="bernoulli"):
         t_start = time.time()
         if not text or not text.strip():
@@ -242,6 +277,16 @@ class HoaxMLDetector:
             prob_valid = 1.0 - prob_hoax
 
         is_hoax = prob_hoax >= 0.5
+        fact_check = self.check_google_fact_check(raw_text)
+        if fact_check.get("status") == "found":
+            rating_lower = (fact_check.get("rating") or "").lower()
+            if any(k in rating_lower for k in ["salah", "hoaks", "hoax", "false", "misleading", "keliru", "disinformasi", "fabricated", "palsu"]):
+                is_hoax = True
+                prob_hoax = max(prob_hoax, 0.98)
+                prob_valid = 1.0 - prob_hoax
+                if "Terverifikasi Hoaks (Google Fact Check)" not in patterns:
+                    patterns.append("Terverifikasi Hoaks (Google Fact Check)")
+
         confidence = (prob_hoax if is_hoax else (1.0 - prob_hoax)) * 100.0
         conf_percent = round(max(min(confidence, 99.8), 70.0), 1)
 
@@ -258,10 +303,17 @@ class HoaxMLDetector:
             )
         else:
             recommendation_title = "Informasi Dapat Diverifikasi:"
-            recommendation_text = (
-                "Teks memiliki struktur kalimat jurnalistik faktual dan bebas dari pola urgensi manipulatif. "
-                "Tetap disarankan merujuk pada kanal siaran pers resmi lembaga terkait untuk update kebijakan terkini."
-            )
+            if fact_check.get("status") == "not_found":
+                recommendation_text = (
+                    "Teks memiliki gaya bahasa jurnalistik formal, namun belum ditemukan arsip cek fakta "
+                    "di Google Fact Check. Hasil ini murni analisis pola bahasa (bukan verifikasi kebenaran angka/fakta); "
+                    "tetap rujuk kanal resmi terkait."
+                )
+            else:
+                recommendation_text = (
+                    "Teks memiliki struktur kalimat jurnalistik faktual dan bebas dari pola urgensi manipulatif. "
+                    "Tetap disarankan merujuk pada kanal siaran pers resmi lembaga terkait untuk update kebijakan terkini."
+                )
 
         model_label = "Bernoulli Naive Bayes (NLP)"
         if model_name == "svm":
@@ -288,7 +340,8 @@ class HoaxMLDetector:
             "recommendation_text": recommendation_text,
             "total_vocab": self.vocab_size,
             "prob_hoax": round(prob_hoax * 100, 1),
-            "prob_valid": round(prob_valid * 100, 1)
+            "prob_valid": round(prob_valid * 100, 1),
+            "fact_check": fact_check
         }
 
     def simulate_pipeline(self, text, model_name="bernoulli"):
