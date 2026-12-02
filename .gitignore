@@ -13,3 +13,6 @@ venv/
 Thumbs.db
 
 Dokumen Perencanaan - HoaxCheck.xlsx
+
+.env
+web/supabase_config.json

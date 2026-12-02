@@ -12,11 +12,15 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     
     <style>
+        html {
+            font-size: 13.5px;
+        }
+
         :root {
             --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            --sidebar-width: 260px;
+            --sidebar-width: 220px;
             --sidebar-bg: #1b1c1d;
-            --sidebar-hover: #303031;
+            --sidebar-hover: #2c2d2e;
 
             /* Primary (Emerald / Forest Ramp) */
             --primary: #006c4e;
@@ -76,7 +80,7 @@
             padding: 0;
         }
 
-        /* SIDEBAR */
+        /* SIDEBAR (Compact) */
         .sidebar {
             width: var(--sidebar-width);
             height: 100vh;
@@ -86,78 +90,75 @@
             background-color: var(--sidebar-bg);
             border-right: 1px solid rgba(255, 255, 255, 0.06);
             color: #ababac;
-            padding: 24px 16px;
+            padding: 16px 10px;
             display: flex;
             flex-direction: column;
             z-index: 1000;
         }
 
         .sidebar-brand {
-            padding: 6px 12px 20px 12px;
+            padding: 4px 8px 14px 8px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            margin-bottom: 20px;
+            margin-bottom: 12px;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
         }
 
         .brand-icon {
-            width: 38px;
-            height: 38px;
+            width: 32px;
+            height: 32px;
             background: linear-gradient(135deg, #006c4e 0%, #1ca379 100%);
-            border-radius: 12px;
+            border-radius: 9px;
             display: flex;
             align-items: center;
             justify-content: center;
             color: #ffffff;
-            box-shadow: 0 4px 12px rgba(0, 108, 78, 0.35);
+            font-size: 16px;
         }
 
         .brand-title {
-            font-size: 1.15rem;
-            font-weight: 800;
+            font-size: 0.98rem;
+            font-weight: 700;
             color: #ffffff;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.01em;
             line-height: 1.2;
         }
 
         .brand-subtitle {
-            font-size: 11px;
+            font-size: 10px;
             color: #797879;
-            font-weight: 500;
         }
 
         .nav-item-custom {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 12px 16px;
+            gap: 10px;
+            padding: 8px 12px;
             color: #ababac;
-            border-radius: 9999px;
+            border-radius: 8px;
             text-decoration: none;
-            font-size: 0.92rem;
+            font-size: 0.84rem;
             font-weight: 500;
-            margin-bottom: 6px;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 3px;
+            transition: all 0.15s ease;
         }
 
         .nav-item-custom:hover {
             background-color: var(--sidebar-hover);
             color: #f2f0f1;
-            transform: translateX(2px);
         }
 
         .nav-item-custom.active {
             background: #006c4e;
             color: #ffffff;
             font-weight: 600;
-            box-shadow: 0 4px 14px rgba(0, 108, 78, 0.35);
         }
 
-        /* MAIN CONTENT */
+        /* MAIN CONTENT (Compact) */
         .main-content {
             margin-left: var(--sidebar-width);
-            padding: 32px 42px;
+            padding: 20px 28px;
             min-height: 100vh;
         }
 
@@ -609,25 +610,36 @@
     </div>
 
     <div class="nav flex-column mb-auto">
+        <div class="px-2 pt-1 pb-1 text-uppercase fw-bold" style="font-size: 10px; letter-spacing: 0.08em; color: #64748b;">Kelola &amp; Operasional</div>
         <a href="/detector" class="nav-item-custom active">
             <i class="bi bi-cpu fs-5"></i>
             <span>Cek Hoaks (Live ML)</span>
         </a>
+        <a href="/mobile-content" class="nav-item-custom">
+            <i class="bi bi-phone fs-5"></i>
+            <span>Konten Mobile (CMS)</span>
+        </a>
+        <a href="/dataset" class="nav-item-custom">
+            <i class="bi bi-folder2-open fs-5"></i>
+            <span>Kelola Dataset</span>
+        </a>
+        <a href="/scraper" class="nav-item-custom">
+            <i class="bi bi-cloud-arrow-down fs-5"></i>
+            <span>Scraper Berita</span>
+        </a>
+        <a href="/train" class="nav-item-custom">
+            <i class="bi bi-gear-wide-connected fs-5"></i>
+            <span>Train Model ML</span>
+        </a>
+
+        <div class="px-2 pt-3 pb-1 text-uppercase fw-bold border-top border-secondary border-opacity-10 mt-2" style="font-size: 10px; letter-spacing: 0.08em; color: #64748b;">Pengetahuan &amp; Riset</div>
         <a href="/pipeline" class="nav-item-custom">
             <i class="bi bi-diagram-3 fs-5"></i>
-            <span>Visualisasi Pipeline ML</span>
+            <span>Pipeline Arsitektur ML</span>
         </a>
         <a href="/benchmark" class="nav-item-custom">
             <i class="bi bi-graph-up-arrow fs-5"></i>
             <span>Benchmark Riset ML</span>
-        </a>
-        <a href="/?tab=dataset" class="nav-item-custom">
-            <i class="bi bi-folder2-open fs-5"></i>
-            <span>Kelola Dataset</span>
-        </a>
-        <a href="/?tab=scraper" class="nav-item-custom">
-            <i class="bi bi-newspaper fs-5"></i>
-            <span>Scraper Berita Valid</span>
         </a>
     </div>
 
@@ -636,7 +648,14 @@
             <div class="pulse-dot"></div>
             <span class="text-white small fw-bold">ML Engine Active</span>
         </div>
-        <div style="font-size: 11px; color: #797879;">Bernoulli Naive Bayes & NLP</div>
+        <div class="mb-3" style="font-size: 11px; color: #797879;">Bernoulli Naive Bayes & NLP</div>
+
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-10">
+            <span class="text-white-50 small"><i class="bi bi-person-circle me-1"></i>admin</span>
+            <a href="/logout" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 11px; border-radius: 9999px;">
+                <i class="bi bi-box-arrow-right me-1"></i>Logout
+            </a>
+        </div>
     </div>
 </aside>
 
@@ -699,28 +718,10 @@
                             oninput="updateWordCount()"></textarea>
                     </div>
 
-                    <!-- Model Selection -->
-                    <div class="mb-4">
-                        <label class="form-label small fw-bold text-dark mb-2 d-flex justify-content-between">
-                            <span><i class="bi bi-sliders2 me-1" style="color: var(--primary);"></i> Pilih Algoritma Machine Learning:</span>
-                            <span class="text-muted fw-normal" style="font-size: 11px;">1.500 Fitur TF-IDF</span>
-                        </label>
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <select id="modelSelect" class="form-select form-select-sm p-2 fw-medium border-light-subtle rounded-3">
-                                    <option value="bernoulli" selected>🏆 Bernoulli Naive Bayes (Akurasi 92.33%)</option>
-                                    <option value="multinomial">⚡ Multinomial Naive Bayes (Akurasi 89.20%)</option>
-                                    <option value="svm">🎯 Linear Support Vector Machine (Akurasi 89.00%)</option>
-                                    <option value="knn">📍 KNN Cosine Similarity (Akurasi 85.33%)</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="bg-light p-2 rounded-3 border d-flex align-items-center justify-content-between small text-muted">
-                                    <span>Pencegahan Data Leakage</span>
-                                    <span class="badge badge-primary-ds rounded-pill">Aktif (Tag Disaring)</span>
-                                </div>
-                            </div>
-                        </div>
+                    <!-- Info Model Aktif -->
+                    <div class="mb-3 bg-light px-3 py-2 rounded-3 border d-flex flex-wrap align-items-center justify-content-between gap-2 small text-muted">
+                        <span><i class="bi bi-cpu me-1" style="color: var(--primary);"></i> Model Aktif: <strong class="text-dark">Bernoulli Naive Bayes</strong> (1.500 Fitur TF-IDF)</span>
+                        <span class="badge badge-primary-ds rounded-pill">Pencegahan Data Leakage: Aktif</span>
                     </div>
 
                     <!-- Action Buttons -->
@@ -734,45 +735,6 @@
                         </button>
                     </div>
 
-                </div>
-            </div>
-
-            <!-- Petunjuk Literasi Digital -->
-            <div class="card-modern">
-                <div class="card-header-modern">
-                    <span class="card-header-title">
-                        <i class="bi bi-book fs-5" style="color: var(--primary);"></i>
-                        <span>Indikator Pola Manipulatif Disinformasi Indonesia</span>
-                    </span>
-                    <span class="badge badge-secondary-ds rounded-pill px-3 py-1" style="font-size: 11px;">Edukasi Literasi</span>
-                </div>
-                <div class="card-body p-4 small text-muted">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-broadcast text-danger me-1"></i> 1. Desakan Berantai (Forward Chain)</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Menyuruh menyebarkan ke grup WhatsApp dengan alasan <em>"sebelum dihapus pemerintah"</em> atau <em>"wajib dibagikan"</em>.</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-link-45deg text-warning me-1"></i> 2. Domain Phishing / Shortlink</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Menggunakan blogspot, s.id, atau domain acak untuk memancing pengisian NIK atau data rekening perbankan.</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-heart-pulse text-danger me-1"></i> 3. Narasi Panik / Sensasional</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Menyerang emosi (ketakutan, isu kesehatan ekstrem, atau janji bantuan tunai tanpa syarat logis).</p>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 bg-light rounded-3 h-100 border border-light-subtle">
-                                <h6 class="fw-bold text-dark mb-1"><i class="bi bi-building-check text-success me-1"></i> 4. Ketiadaan Atribusi Resmi</h6>
-                                <p class="mb-0 text-secondary" style="font-size: 12px; line-height: 1.5;">Berita kredibel selalu menyebut nama pejabat, institusi resmi, atau rilis kantor berita negara (Antara News).</p>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -870,87 +832,12 @@
                         </div>
 
                         <!-- Tombol Aksi Hasil: Salin Laporan -->
-                        <div class="d-flex gap-2 mb-4">
+                        <div class="d-flex gap-2">
                             <button type="button" class="btn-ds-secondary w-100 py-2 text-center" onclick="copyReport()">
                                 <i class="bi bi-copy me-1"></i> Salin Laporan Hasil (WhatsApp)
                             </button>
                         </div>
 
-                        <!-- Metrik Inferensi Teknis -->
-                        <div class="border-top pt-3">
-                            <div class="row g-2">
-                                <div class="col-4">
-                                    <div class="metric-mini-card">
-                                        <div class="text-muted" style="font-size: 10px; font-weight: 600;">MODEL</div>
-                                        <div class="fw-bold text-dark small" id="badgeModelName">Bernoulli NB</div>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="metric-mini-card">
-                                        <div class="text-muted" style="font-size: 10px; font-weight: 600;">RESPON ML</div>
-                                        <div class="fw-bold text-success small" id="badgeResponseTime">&lt; 3 ms</div>
-                                    </div>
-                                </div>
-                                <div class="col-4">
-                                    <div class="metric-mini-card">
-                                        <div class="text-muted" style="font-size: 10px; font-weight: 600;">AKURASI RISET</div>
-                                        <div class="fw-bold small" style="color: var(--primary);">92.33%</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <!-- Mini Card: Benchmark Ringkas -->
-            <div class="card-modern">
-                <div class="card-header-modern py-3">
-                    <span class="small fw-bold text-dark d-flex align-items-center gap-1">
-                        <i class="bi bi-trophy text-warning"></i> Model Terbaik Riset
-                    </span>
-                    <a href="/benchmark" class="text-decoration-none small fw-bold" style="color: var(--primary);">Lihat Grafik & Evaluasi &rarr;</a>
-                </div>
-                <div class="card-body p-3 small text-muted">
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span><strong>1. Bernoulli Naive Bayes</strong> (Pilihan Kami)</span>
-                        <span class="badge badge-primary-ds rounded-pill fw-bold">92.33%</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span>2. Multinomial Naive Bayes</span>
-                        <span class="text-dark fw-semibold">89.20%</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span>3. Support Vector Machine (Linear)</span>
-                        <span class="text-dark fw-semibold">89.00%</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span>4. K-Nearest Neighbors (Cosine k=5)</span>
-                        <span class="text-dark fw-semibold">85.33%</span>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </div>
-                </div>
-                <div class="card-body p-3 small text-muted">
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span><strong>1. Bernoulli Naive Bayes</strong> (Pilihan Kami)</span>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold">92.33%</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span>2. Multinomial Naive Bayes</span>
-                        <span class="text-dark fw-semibold">89.20%</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span>3. Support Vector Machine (Linear)</span>
-                        <span class="text-dark fw-semibold">89.00%</span>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span>4. K-Nearest Neighbors (Cosine k=5)</span>
-                        <span class="text-dark fw-semibold">85.33%</span>
                     </div>
                 </div>
             </div>
@@ -1110,8 +997,7 @@ async function runMLPrediction() {
         return;
     }
 
-    const modelSelect = document.getElementById("modelSelect");
-    const selectedModel = modelSelect ? modelSelect.value : "bernoulli";
+    const selectedModel = "bernoulli";
 
     const btnSubmit = document.getElementById("btnSubmit");
     const btnIcon = document.getElementById("btnIcon");
@@ -1146,10 +1032,8 @@ async function runMLPrediction() {
         displayMLResult(data);
 
     } catch (err) {
-        console.warn("Backend API tidak merespon, beralih ke engine NLP client-side:", err);
-        const fallbackData = computeClientFallback(text, selectedModel);
-        lastVerificationResult = { ...fallbackData, text: text };
-        displayMLResult(fallbackData);
+        console.error("Gagal menghubungi Backend API:", err);
+        alert("Gagal terhubung ke server Machine Learning (/api/predict). Pastikan server Flask sedang berjalan.");
     } finally {
         if (btnSubmit) btnSubmit.disabled = false;
         if (btnIcon) btnIcon.className = "bi bi-search";
