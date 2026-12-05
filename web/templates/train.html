@@ -123,15 +123,19 @@
                         const el = document.getElementById('trainMetricsChart');
                         if (!el) return;
                         new Chart(el.getContext('2d'), {
-                            type: 'bar',
+                            type: 'line',
                             data: {
                                 labels: ['Akurasi', 'Precision', 'Recall', 'F1-Score'],
                                 datasets: [{
                                     label: 'Skor (%)',
                                     data: [{{ model_info.accuracy }}, {{ model_info.precision }}, {{ model_info.recall }}, {{ model_info.f1_score }}],
-                                    backgroundColor: ['#059669', '#10b981', '#34d399', '#047857'],
-                                    borderRadius: 6,
-                                    barThickness: 28
+                                    borderColor: '#059669',
+                                    backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                                    pointBackgroundColor: '#047857',
+                                    pointRadius: 4,
+                                    borderWidth: 2.5,
+                                    tension: 0.35,
+                                    fill: true
                                 }]
                             },
                             options: {
