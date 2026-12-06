@@ -42,6 +42,15 @@ def _load_env_key(key_name):
 GOOGLE_FACT_CHECK_API_KEY = _load_env_key("GOOGLE_FACT_CHECK_API_KEY")
 
 
+SLANG_NORMALIZATION = {
+    "yg": "yang", "dgn": "dengan", "utk": "untuk", "sdh": "sudah", "blm": "belum",
+    "tdk": "tidak", "gk": "tidak", "gak": "tidak", "ga": "tidak", "ngga": "tidak",
+    "krn": "karena", "kpd": "kepada", "dr": "dari", "dlm": "dalam", "pd": "pada",
+    "tsb": "tersebut", "jgn": "jangan", "bgt": "sangat", "bkn": "bukan", "sm": "sama",
+    "wa": "whatsapp", "info": "informasi", "bansos": "bantuan sosial", "link": "tautan",
+}
+
+
 def clean_text(text):
     if not isinstance(text, str):
         return ""
@@ -50,7 +59,8 @@ def clean_text(text):
     text = re.sub(r"https?://\S+|www\.\S+", "", text)
     text = re.sub(r"<.*?>", "", text)
     text = re.sub(r"[^a-zA-Z\s]", " ", text)
-    return re.sub(r"\s+", " ", text.lower()).strip()
+    tokens = [SLANG_NORMALIZATION.get(w, w) for w in text.lower().split()]
+    return " ".join(tokens).strip()
 
 
 class HoaxMLDetector:

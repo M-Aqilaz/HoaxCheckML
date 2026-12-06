@@ -56,7 +56,11 @@ RSS_SOURCES = {
             "https://www.antaranews.com/rss/hukum.xml",
             "https://www.antaranews.com/rss/ekonomi.xml",
             "https://www.antaranews.com/rss/tekno.xml",
-            "https://www.antaranews.com/rss/humaniora.xml"
+            "https://www.antaranews.com/rss/humaniora.xml",
+            "https://www.antaranews.com/rss/nusantara.xml",
+            "https://www.antaranews.com/rss/metro.xml",
+            "https://www.antaranews.com/rss/olahraga.xml",
+            "https://www.antaranews.com/rss/otomotif.xml"
         ]
     },
     "cnn": {
@@ -73,6 +77,22 @@ RSS_SOURCES = {
             "https://www.cnbcindonesia.com/news/rss",
             "https://www.cnbcindonesia.com/market/rss",
             "https://www.cnbcindonesia.com/tech/rss"
+        ]
+    },
+    "republika": {
+        "name": "Republika Online",
+        "feeds": [
+            "https://www.republika.co.id/rss/nasional",
+            "https://www.republika.co.id/rss/ekonomi",
+            "https://www.republika.co.id/rss/khazanah"
+        ]
+    },
+    "tempo": {
+        "name": "Tempo.co",
+        "feeds": [
+            "https://rss.tempo.co/nasional",
+            "https://rss.tempo.co/bisnis",
+            "https://rss.tempo.co/tekno"
         ]
     }
 }
@@ -218,8 +238,9 @@ def scrape_valid_news(source_choice="all", limit=200):
 
                         clean_desc = re.sub(r"<[^>]+>", "", desc).strip()
 
-                        if title and title not in seen_titles:
-                            seen_titles.add(title)
+                        norm_title = clean_text(title)
+                        if title and norm_title and norm_title not in seen_titles:
+                            seen_titles.add(norm_title)
                             articles.append({
                                 "id": len(articles) + 1,
                                 "source": src_name,
