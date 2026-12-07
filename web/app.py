@@ -871,18 +871,22 @@ def delete(filename):
 @login_required
 def mobile_content_view():
     tab = request.args.get("tab", "tips")
+    notif_type = request.args.get("type", "all")
     tips = cms_service.get_literacy_tips()
     guide = cms_service.get_guide_data()
     app_info = cms_service.get_app_info()
+    notifications = cms_service.get_notifications(filter_type=notif_type)
     model_info = get_model_info()
     sync_status = cms_service.check_supabase_sync_status()
     supabase_cfg = cms_service.get_config()
     return render_template(
         "mobile_content.html",
         active_tab=tab,
+        notif_type=notif_type,
         tips=tips,
         guide=guide,
         app_info=app_info,
+        notifications=notifications,
         model_info=model_info,
         sync_status=sync_status,
         supabase_cfg=supabase_cfg,
@@ -1073,6 +1077,62 @@ def cms_save_app_info():
     else:
         flash(f"Tersimpan di dashboard, namun Supabase RLS membatasi ({err}).", "warning")
     return redirect(url_for("mobile_content_view", tab="about"))
+
+
+@app.route("/mobile-content/notifications/save", methods=["POST"])
+@login_required
+def cms_save_notification():
+    notif_id = request.form.get("id") or None
+    notif_type = request.args.get("type", "all")
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    tag_label = request.form.get("tag_label", "Info").strip() or "Info"
+    time_label = request.form.get("time_label", "Baru saja").strip() or "Baru saja"
+    is_unread = request.form.get("is_unread") in ["on", "true", "True", "1", True]
+
+    if not title or not description:
+        flash("Judul dan isi pesan notifikasi wajib diisi.", "danger")
+        return redirect(url_for("mobile_content_view", tab="notifications", type=notif_type))
+
+    notif_data = {
+        "title": title,
+        "description": description,
+        "tag_label": tag_label,
+        "time_label": time_label,
+        "is_unread": is_unread
+    }
+    success, err = cms_service.save_notification(notif_data, notif_id=notif_id)
+    if success:
+        msg = "Notifikasi berhasil diperbarui di Supabase!" if notif_id else "Siaran notifikasi global berhasil dikirim ke seluruh pengguna!"
+        flash(msg, "success")
+    else:
+        flash(f"Notifikasi tersimpan di dashboard lokal, namun Supabase RLS membatasi write ({err}). Jalankan SQL izin atau masukkan Service Role Key.", "warning")
+    return redirect(url_for("mobile_content_view", tab="notifications", type=notif_type))
+
+
+@app.route("/mobile-content/notifications/delete/<notif_id>", methods=["POST"])
+@login_required
+def cms_delete_notification(notif_id):
+    notif_type = request.args.get("type", "all")
+    success, err = cms_service.delete_notification(notif_id)
+    if success:
+        flash("Notifikasi berhasil dihapus.", "success")
+    else:
+        flash(f"Notifikasi dihapus dari dashboard lokal, namun Supabase RLS membatasi ({err}).", "warning")
+    return redirect(url_for("mobile_content_view", tab="notifications", type=notif_type))
+
+
+@app.route("/mobile-content/notifications/toggle/<notif_id>", methods=["POST"])
+@login_required
+def cms_toggle_notification(notif_id):
+    notif_type = request.args.get("type", "all")
+    new_status, err = cms_service.toggle_notification_unread(notif_id)
+    status_str = "belum dibaca" if new_status else "sudah dibaca"
+    if err:
+        flash(f"Status notifikasi diubah secara lokal menjadi '{status_str}', namun Supabase RLS membatasi ({err}).", "warning")
+    else:
+        flash(f"Status notifikasi berhasil ditandai sebagai '{status_str}'.", "success")
+    return redirect(url_for("mobile_content_view", tab="notifications", type=notif_type))
 
 
 @app.route("/api/mobile/content", methods=["GET"])

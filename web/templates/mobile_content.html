@@ -73,6 +73,7 @@ ALTER TABLE public.literacy_tips DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.guide_principles DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.guide_contents DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.app_info DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications DISABLE ROW LEVEL SECURITY;
 
 -- Atau jika ingin tetap aktifkan RLS dengan izin penuh:
 DROP POLICY IF EXISTS "Admin full access for literacy_tips" ON public.literacy_tips;
@@ -82,7 +83,9 @@ CREATE POLICY "Admin full access for guide_principles" ON public.guide_principle
 DROP POLICY IF EXISTS "Admin full access for guide_contents" ON public.guide_contents;
 CREATE POLICY "Admin full access for guide_contents" ON public.guide_contents FOR ALL USING (true) WITH CHECK (true);
 DROP POLICY IF EXISTS "Admin full access for app_info" ON public.app_info;
-CREATE POLICY "Admin full access for app_info" ON public.app_info FOR ALL USING (true) WITH CHECK (true);</pre>
+CREATE POLICY "Admin full access for app_info" ON public.app_info FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Admin full access for notifications" ON public.notifications;
+CREATE POLICY "Admin full access for notifications" ON public.notifications FOR ALL USING (true) WITH CHECK (true);</pre>
                 </div>
             </div>
         </div>
@@ -108,6 +111,15 @@ CREATE POLICY "Admin full access for app_info" ON public.app_info FOR ALL USING 
         <a class="nav-link py-1 px-3 small fw-semibold {% if active_tab == 'about' %}active{% endif %}" 
            id="about-tab" data-bs-toggle="pill" href="#tab-about" role="tab" style="border-radius: 8px;">
             <i class="bi bi-info-circle me-1"></i>3. Tentang HoaxCheck (TentangPage)
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link py-1 px-3 small fw-semibold {% if active_tab == 'notifications' %}active{% endif %}" 
+           id="notifications-tab" data-bs-toggle="pill" href="#tab-notifications" role="tab" style="border-radius: 8px;">
+            <i class="bi bi-broadcast me-1"></i>4. Broadcast Notifikasi
+            {% if notifications %}
+                <span class="badge rounded-pill bg-light text-dark border ms-1" style="font-size: 10px;">{{ notifications|length }}</span>
+            {% endif %}
         </a>
     </li>
 </ul>
@@ -389,6 +401,188 @@ CREATE POLICY "Admin full access for app_info" ON public.app_info FOR ALL USING 
             </div>
         </div>
     </div>
+
+    <!-- ============================================================== -->
+    <!-- TAB 4: BROADCAST & MANAGE NOTIFIKASI (notifications) -->
+    <!-- ============================================================== -->
+    <div class="tab-pane fade {% if active_tab == 'notifications' %}show active{% endif %}" id="tab-notifications" role="tabpanel">
+        <div class="row g-3">
+            <!-- FORMULIR KIRIM BROADCAST BARU -->
+            <div class="col-lg-5">
+                <div class="card-modern">
+                    <div class="card-header-modern">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-megaphone-fill text-success"></i>
+                            <span>Buat Siaran Notifikasi Global</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="p-2.5 mb-3 small" style="background: var(--primary-subtle); color: var(--primary-dark); border: 1px solid var(--primary-border); border-radius: 8px; font-size: 12px;">
+                            <i class="bi bi-broadcast me-1"></i>
+                            Pesan siaran ini akan dikirimkan langsung ke <strong>seluruh pengguna aplikasi mobile</strong>.
+                        </div>
+
+                        <form action="/mobile-content/notifications/save?type={{ notif_type or 'all' }}" method="POST">
+                            <div class="mb-2.5">
+                                <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Judul Pengumuman:</label>
+                                <input type="text" name="title" class="form-control form-control-sm" required
+                                       placeholder="Cth: Peringatan Hoaks Baru / Update Sistem">
+                            </div>
+
+                            <div class="mb-2.5">
+                                <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Isi Pesan Siaran:</label>
+                                <textarea name="description" rows="3" class="form-control form-control-sm" required
+                                          placeholder="Jelaskan detail pesan atau arahan verifikasi kepada seluruh pengguna..."></textarea>
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Tagar / Kategori:</label>
+                                    <select name="tag_label" class="form-select form-select-sm">
+                                        <option value="Info" selected>Info</option>
+                                        <option value="Waspada Hoaks">Waspada Hoaks</option>
+                                        <option value="Verifikasi">Verifikasi</option>
+                                        <option value="Update Sistem">Update Sistem</option>
+                                        <option value="Literasi">Literasi</option>
+                                        <option value="Tanggapan Tim">Tanggapan Tim</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Label Waktu:</label>
+                                    <input type="text" name="time_label" class="form-control form-control-sm" value="Baru saja">
+                                </div>
+                            </div>
+
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" name="is_unread" id="notifUnreadSwitch" checked>
+                                <label class="form-check-label small fw-semibold" for="notifUnreadSwitch" style="font-size: 12px;">
+                                    Tandai sebagai pesan baru (belum dibaca)
+                                </label>
+                            </div>
+
+                            <button type="submit" class="btn-ds-primary w-100">
+                                <i class="bi bi-send-fill"></i> Kirim Broadcast Sekarang
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DAFTAR RIWAYAT NOTIFIKASI -->
+            <div class="col-lg-7">
+                <div class="card-modern">
+                    <div class="card-header-modern flex-wrap gap-2">
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-bell-fill text-success"></i>
+                                <span>Riwayat Notifikasi</span>
+                            </div>
+                            <div class="text-muted fw-normal" style="font-size: 11px;">
+                                Daftar notifikasi siaran global dan aktivitas pengguna
+                            </div>
+                        </div>
+
+                        <div class="btn-group btn-group-sm" role="group">
+                            <a href="/mobile-content?tab=notifications&type=all"
+                               class="btn btn-outline-primary py-1 px-2.5 {% if not notif_type or notif_type == 'all' %}active{% endif %}"
+                               style="font-size: 11px;">Semua</a>
+                            <a href="/mobile-content?tab=notifications&type=broadcast"
+                               class="btn btn-outline-primary py-1 px-2.5 {% if notif_type == 'broadcast' %}active{% endif %}"
+                               style="font-size: 11px;">Broadcast</a>
+                            <a href="/mobile-content?tab=notifications&type=personal"
+                               class="btn btn-outline-primary py-1 px-2.5 {% if notif_type == 'personal' %}active{% endif %}"
+                               style="font-size: 11px;">Personal</a>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-0">
+                        {% if notifications %}
+                            <div class="list-group list-group-flush">
+                                {% for notif in notifications %}
+                                    <div class="list-group-item p-3 border-bottom">
+                                        <div class="d-flex align-items-start justify-content-between gap-3">
+                                            <div class="d-flex align-items-start gap-2.5">
+                                                <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                                                     style="width: 34px; height: 34px; background: var(--primary-subtle); color: var(--primary);">
+                                                    <i class="bi {% if not notif.user_id %}bi-broadcast{% else %}bi-bell-fill{% endif %}" style="font-size: 14px;"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="d-flex align-items-center gap-1.5 mb-1 flex-wrap">
+                                                        <span class="fw-bold text-dark" style="font-size: 13px;">{{ notif.title }}</span>
+                                                        <span class="badge-green-subtle" style="font-size: 10px; padding: 1px 6px;">
+                                                            {{ notif.tag_label or 'Info' }}
+                                                        </span>
+                                                        {% if not notif.user_id %}
+                                                            <span class="badge bg-success-subtle text-success border border-success-subtle py-0 px-1.5" style="font-size: 10px;">
+                                                                <i class="bi bi-broadcast"></i> Broadcast Global
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="badge bg-secondary-subtle text-secondary border py-0 px-1.5" style="font-size: 10px;">
+                                                                Personal
+                                                            </span>
+                                                        {% endif %}
+                                                        {% if notif.is_unread %}
+                                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle py-0 px-1.5" style="font-size: 9.5px;">
+                                                                Belum Dibaca
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="badge bg-light text-muted border py-0 px-1.5" style="font-size: 9.5px;">
+                                                                Dibaca
+                                                            </span>
+                                                        {% endif %}
+                                                        {% if notif.sync_pending %}
+                                                            <span class="badge bg-warning text-dark py-0 px-1.5" style="font-size: 9.5px;" title="Tersimpan lokal, menunggu sinkronisasi Supabase">
+                                                                <i class="bi bi-clock-history"></i> Pending Cloud
+                                                            </span>
+                                                        {% else %}
+                                                            <span class="badge bg-success-subtle text-success py-0 px-1.5" style="font-size: 9.5px;" title="Tersinkron di Supabase & Mobile">
+                                                                <i class="bi bi-cloud-check-fill"></i> Synced
+                                                            </span>
+                                                        {% endif %}
+                                                    </div>
+                                                    <p class="text-muted mb-1" style="font-size: 12px; line-height: 1.45;">{{ notif.description }}</p>
+                                                    <div class="text-muted" style="font-size: 10.5px;">
+                                                        <i class="bi bi-clock me-1"></i>{{ notif.time_label or 'Baru saja' }}
+                                                        {% if notif.created_at %}
+                                                            &bull; {{ notif.created_at[:16].replace('T', ' ') }}
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="btn-group btn-group-sm flex-shrink-0">
+                                                <button type="button" class="btn btn-outline-secondary py-0 px-2" style="font-size: 11px;"
+                                                        onclick='editNotification({{ notif|tojson|safe }})' title="Edit Notifikasi">
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                                <form action="/mobile-content/notifications/toggle/{{ notif.id }}?type={{ notif_type or 'all' }}" method="POST" style="display:inline;">
+                                                    <button type="submit" class="btn btn-outline-success py-0 px-2" style="font-size: 11px;"
+                                                            title="{% if notif.is_unread %}Tandai Sudah Dibaca{% else %}Tandai Belum Dibaca{% endif %}">
+                                                        {% if notif.is_unread %}<i class="bi bi-envelope-open"></i>{% else %}<i class="bi bi-envelope"></i>{% endif %}
+                                                    </button>
+                                                </form>
+                                                <form action="/mobile-content/notifications/delete/{{ notif.id }}?type={{ notif_type or 'all' }}" method="POST"
+                                                      style="display:inline;" onsubmit="return confirm('Hapus notifikasi ini?');">
+                                                    <button type="submit" class="btn btn-outline-danger py-0 px-2" style="font-size: 11px;" title="Hapus">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-5 text-muted">
+                                <i class="bi bi-bell-slash fs-2 d-block mb-2"></i>
+                                <div class="small">Belum ada riwayat notifikasi.</div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- ============================================================== -->
@@ -539,6 +733,62 @@ CREATE POLICY "Admin full access for app_info" ON public.app_info FOR ALL USING 
         </div>
     </div>
 </div>
+
+<!-- ============================================================== -->
+<!-- MODAL: EDIT NOTIFIKASI -->
+<!-- ============================================================== -->
+<div class="modal fade" id="modalEditNotification" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px;">
+            <div class="modal-header py-2.5 px-4 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="rounded-circle d-flex align-items-center justify-content-center" style="width: 26px; height: 26px; background: var(--primary-subtle); color: var(--primary);">
+                        <i class="bi bi-broadcast" style="font-size: 13px;"></i>
+                    </span>
+                    <h6 class="modal-title fw-bold text-dark mb-0" style="font-size: 14px;">
+                        Edit Notifikasi
+                    </h6>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="/mobile-content/notifications/save?type={{ notif_type or 'all' }}" method="POST">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="id" id="notifEditId">
+                    <div class="mb-2.5">
+                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Judul Pengumuman:</label>
+                        <input type="text" name="title" id="notifEditTitle" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="mb-2.5">
+                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Isi Pesan:</label>
+                        <textarea name="description" id="notifEditDesc" rows="3" class="form-control form-control-sm" required></textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Tagar / Kategori:</label>
+                            <select name="tag_label" id="notifEditTag" class="form-select form-select-sm">
+                                <option value="Info">Info</option>
+                                <option value="Waspada Hoaks">Waspada Hoaks</option>
+                                <option value="Verifikasi">Verifikasi</option>
+                                <option value="Update Sistem">Update Sistem</option>
+                                <option value="Literasi">Literasi</option>
+                                <option value="Tanggapan Tim">Tanggapan Tim</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Label Waktu:</label>
+                            <input type="text" name="time_label" id="notifEditTime" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_unread" id="notifEditUnread">
+                        <label class="form-check-label small fw-semibold" for="notifEditUnread" style="font-size: 12px;">
+                            Tandai sebagai belum dibaca
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer py-2 px-4 border-top d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-sm btn-light px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn-ds-primary px-3">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
@@ -847,6 +1097,18 @@ function editPrinciple(p) {
     document.getElementById('principleInputPoints').value = pointsText;
 
     const modal = new bootstrap.Modal(document.getElementById('modalAddPrinciple'));
+    modal.show();
+}
+
+function editNotification(notif) {
+    document.getElementById('notifEditId').value = notif.id || '';
+    document.getElementById('notifEditTitle').value = notif.title || '';
+    document.getElementById('notifEditDesc').value = notif.description || '';
+    document.getElementById('notifEditTag').value = notif.tag_label || 'Info';
+    document.getElementById('notifEditTime').value = notif.time_label || 'Baru saja';
+    document.getElementById('notifEditUnread').checked = Boolean(notif.is_unread);
+
+    const modal = new bootstrap.Modal(document.getElementById('modalEditNotification'));
     modal.show();
 }
 
