@@ -84,7 +84,8 @@ def _load_local_data():
         "literacy_tips": [],
         "guide_principles": [],
         "guide_contents": [],
-        "app_info": []
+        "app_info": [],
+        "notifications": []
     }
 
 
@@ -410,9 +411,143 @@ def sync_all_to_supabase():
             if not err:
                 synced_count += 1
 
+    # 5. Sync Notifications
+    remote_notifs, _ = _call_supabase("notifications?select=id")
+    remote_n_ids = {n["id"] for n in remote_notifs} if remote_notifs and isinstance(remote_notifs, list) else set()
+    for n in local.get("notifications", []):
+        if not n.get("sync_pending"):
+            continue
+        n_id = n.get("id")
+        clean_n = {k: v for k, v in n.items() if k != "sync_pending"}
+        if n_id in remote_n_ids:
+            res, err = _call_supabase(f"notifications?id=eq.{n_id}", method="PATCH", payload=clean_n)
+        else:
+            res, err = _call_supabase("notifications", method="POST", payload=clean_n)
+        if err:
+            errors.append(f"Notifikasi '{n.get('title', '')}': {err}")
+        else:
+            n["sync_pending"] = False
+            synced_count += 1
+
     _save_local_data(local)
     return {
         "success": len(errors) == 0,
         "synced_count": synced_count,
         "errors": errors
     }
+
+
+# ---------------------------------------------------------------------------
+# 4. BROADCAST NOTIFIKASI SISTEM (notifications)
+# ---------------------------------------------------------------------------
+
+def get_notifications(filter_type="all"):
+    local = _load_local_data()
+    local_notifs = local.get("notifications", [])
+    remote, err = _call_supabase("notifications?select=*&order=created_at.desc")
+
+    if remote is not None and isinstance(remote, list):
+        remote_ids = {n.get("id") for n in remote}
+        merged = list(remote)
+        for ln in local_notifs:
+            if ln.get("id") and ln.get("id") not in remote_ids and ln.get("sync_pending"):
+                merged.append(ln)
+        local["notifications"] = merged
+        _save_local_data(local)
+        items = merged
+    else:
+        items = local_notifs
+
+    if filter_type == "broadcast":
+        items = [n for n in items if not n.get("user_id")]
+    elif filter_type == "personal":
+        items = [n for n in items if n.get("user_id")]
+
+    return sorted(items, key=lambda x: x.get("created_at") or "", reverse=True)
+
+
+def save_notification(notif_data, notif_id=None):
+    local = _load_local_data()
+    notifs = local.get("notifications", [])
+
+    if notif_id:
+        # UPDATE
+        payload = {
+            "title": notif_data.get("title", ""),
+            "description": notif_data.get("description", ""),
+            "time_label": notif_data.get("time_label", "Baru saja"),
+            "tag_label": notif_data.get("tag_label", "Info"),
+            "is_unread": bool(notif_data.get("is_unread", True))
+        }
+        res, err = _call_supabase(f"notifications?id=eq.{notif_id}", method="PATCH", payload=payload)
+        updated_local = False
+        for n in notifs:
+            if n.get("id") == notif_id:
+                n.update(payload)
+                n["sync_pending"] = res is None
+                updated_local = True
+                break
+        if not updated_local:
+            entry = dict(payload)
+            entry["id"] = notif_id
+            entry["sync_pending"] = res is None
+            notifs.append(entry)
+        local["notifications"] = notifs
+        _save_local_data(local)
+        return res is not None, err
+
+    # INSERT broadcast global notification (user_id = None)
+    new_id = str(uuid.uuid4())
+    payload = {
+        "id": new_id,
+        "user_id": None,
+        "title": notif_data.get("title", ""),
+        "description": notif_data.get("description", ""),
+        "time_label": notif_data.get("time_label", "Baru saja"),
+        "tag_label": notif_data.get("tag_label", "Info"),
+        "is_unread": bool(notif_data.get("is_unread", True)),
+        "created_at": datetime.utcnow().isoformat() + "+00:00"
+    }
+    res, err = _call_supabase("notifications", method="POST", payload=payload)
+
+    local_entry = dict(payload)
+    if res is not None:
+        if isinstance(res, list) and len(res) > 0:
+            local_entry = res[0]
+        local_entry["sync_pending"] = False
+    else:
+        local_entry["sync_pending"] = True
+
+    notifs.insert(0, local_entry)
+    local["notifications"] = notifs
+    _save_local_data(local)
+    return res is not None, err
+
+
+def delete_notification(notif_id):
+    local = _load_local_data()
+    notifs = local.get("notifications", [])
+    local["notifications"] = [n for n in notifs if n.get("id") != notif_id]
+    _save_local_data(local)
+    res, err = _call_supabase(f"notifications?id=eq.{notif_id}", method="DELETE")
+    return res is not None, err
+
+
+def toggle_notification_unread(notif_id):
+    local = _load_local_data()
+    notifs = local.get("notifications", [])
+    new_status = True
+    found = False
+    for n in notifs:
+        if n.get("id") == notif_id:
+            n["is_unread"] = not n.get("is_unread", True)
+            new_status = n["is_unread"]
+            found = True
+            break
+    if not found:
+        remote, _ = _call_supabase(f"notifications?id=eq.{notif_id}&select=is_unread&limit=1")
+        if remote and isinstance(remote, list) and len(remote) > 0:
+            new_status = not remote[0].get("is_unread", True)
+    _save_local_data(local)
+    res, err = _call_supabase(f"notifications?id=eq.{notif_id}", method="PATCH", payload={"is_unread": new_status})
+    return new_status, err
