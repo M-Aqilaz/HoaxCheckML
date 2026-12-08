@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HoaxCheck â€” Visualisasi Pipeline Machine Learning</title>
+    <title>HoaxCheck — Visualisasi Pipeline Machine Learning</title>
     <!-- Fonts: Design System Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -620,7 +620,7 @@
             <div class="pulse-dot"></div>
             <span class="text-white small fw-bold">Pipeline Aktif</span>
         </div>
-        <div class="mb-3" style="font-size: 11px; color: #797879;">Preprocessing â†’ Feature â†’ 9 Model â†’ Evaluasi</div>
+        <div class="mb-3" style="font-size: 11px; color: #797879;">Preprocessing → Feature → 9 Model → Evaluasi</div>
 
         <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary border-opacity-10">
             <span class="text-white-50 small"><i class="bi bi-person-circle me-1"></i>admin</span>
@@ -1082,6 +1082,15 @@ async function runPipelineSimulation() {
     }
 }
 
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function renderSimulationOutput(d) {
     document.getElementById('pipelineOutputContainer').style.display = 'block';
 
@@ -1097,13 +1106,15 @@ function renderSimulationOutput(d) {
     const alertBox = document.getElementById('leakageAlertContainer');
     alertBox.innerHTML = '';
     if (d.step_leakage.detected && d.step_leakage.detected.length > 0) {
+        const escapedTags = d.step_leakage.detected.map(escapeHtml).join(', ');
         alertBox.innerHTML += `<div class="badge bg-danger-subtle text-danger border border-danger-subtle p-2 w-100 text-start mb-1">
-            <i class="bi bi-exclamation-octagon-fill me-1"></i> <strong>Anti-Leakage Aktif:</strong> Ditemukan & dihapus tag: ${d.step_leakage.detected.join(', ')}
+            <i class="bi bi-exclamation-octagon-fill me-1"></i> <strong>Anti-Leakage Aktif:</strong> Ditemukan & dihapus tag: ${escapedTags}
         </div>`;
     }
     if (d.step_urls.detected_urls && d.step_urls.detected_urls.length > 0) {
+        const escapedUrls = d.step_urls.detected_urls.map(escapeHtml).join(', ');
         alertBox.innerHTML += `<div class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle p-2 w-100 text-start">
-            <i class="bi bi-link-45deg me-1"></i> Tautan Dihapus: ${d.step_urls.detected_urls.join(', ')}
+            <i class="bi bi-link-45deg me-1"></i> Tautan Dihapus: ${escapedUrls}
         </div>`;
     }
 
@@ -1122,7 +1133,7 @@ function renderSimulationOutput(d) {
             icon = `<i class="bi bi-arrow-down-right"></i>`;
         }
         tokensDiv.innerHTML += `<span class="token-pill ${cls}">
-            ${item.word} <span class="opacity-75" style="font-size:10px;">(${item.weight > 0 ? '+' : ''}${item.weight})</span> ${icon}
+            ${escapeHtml(item.word)} <span class="opacity-75" style="font-size:10px;">(${item.weight > 0 ? '+' : ''}${item.weight})</span> ${icon}
         </span>`;
     });
 
@@ -1134,7 +1145,7 @@ function renderSimulationOutput(d) {
         d.patterns.forEach(p => {
             const isH = p.impact === 'hoax';
             patternsDiv.innerHTML += `<div class="d-flex align-items-center justify-content-between p-2 mb-1 rounded-2 border ${isH ? 'bg-danger-subtle border-danger-subtle text-danger' : 'bg-success-subtle border-success-subtle text-success'} small">
-                <div><strong>${p.name}</strong><br><span class="opacity-75" style="font-size:11px;">${p.desc}</span></div>
+                <div><strong>${escapeHtml(p.name)}</strong><br><span class="opacity-75" style="font-size:11px;">${escapeHtml(p.desc)}</span></div>
                 <span class="badge ${isH ? 'bg-danger' : 'bg-success'} rounded-pill">${p.weight > 0 ? '+' : ''}${p.weight}</span>
             </div>`;
         });
@@ -1308,7 +1319,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 scales: {
                     x: {
                         grid: { color: 'rgba(0,0,0,0.05)' },
-                        title: { display: true, text: 'â† Cenderung Valid  |  Cenderung Hoaks â†’', font: { weight: 'bold', size: 10 } }
+                        title: { display: true, text: '← Cenderung Valid  |  Cenderung Hoaks →', font: { weight: 'bold', size: 10 } }
                     },
                     y: {
                         grid: { display: false },
@@ -1322,94 +1333,100 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     // 2. Chart Distribusi Panjang Teks
-    const lengthDistCtx = document.getElementById('lengthDistChart').getContext('2d');
-    new Chart(lengthDistCtx, {
-        type: 'bar',
-        data: {
-            labels: ['Rata-rata Karakter', 'Rata-rata Kata'],
-            datasets: [
-                {
-                    label: 'Sebelum Preprocessing',
-                    data: [65.6, 9.4],
-                    backgroundColor: '#9ca3af',
-                    borderRadius: 6
-                },
-                {
-                    label: 'Sesudah Preprocessing',
-                    data: [56.2, 8.1],
-                    backgroundColor: '#006c4e',
-                    borderRadius: 6
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { position: 'bottom' }
+    const lengthDistCanvas = document.getElementById('lengthDistChart');
+    if (lengthDistCanvas) {
+        const lengthDistCtx = lengthDistCanvas.getContext('2d');
+        new Chart(lengthDistCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Rata-rata Karakter', 'Rata-rata Kata'],
+                datasets: [
+                    {
+                        label: 'Sebelum Preprocessing',
+                        data: [65.6, 9.4],
+                        backgroundColor: '#9ca3af',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Sesudah Preprocessing',
+                        data: [56.2, 8.1],
+                        backgroundColor: '#006c4e',
+                        borderRadius: 6
+                    }
+                ]
             },
-            scales: {
-                y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } }
+                }
             }
-        }
-    });
+        });
+    }
 
     // 3. Chart Komparasi Global 9 Model
-    const allModelsCtx = document.getElementById('allModelsComparisonChart').getContext('2d');
-    const modelKeys = Object.keys(modelsData);
-    const modelNames = modelKeys.map(k => modelsData[k].name.replace(' (Cosine Similarity)', '').replace(' (Euclidean Distance)', '').replace(' (Laplacian Distance)', ''));
-    const accuracies = modelKeys.map(k => modelsData[k].accuracy);
-    const f1Scores = modelKeys.map(k => modelsData[k].f1_macro * 100);
+    const allModelsCanvas = document.getElementById('allModelsComparisonChart');
+    if (allModelsCanvas) {
+        const allModelsCtx = allModelsCanvas.getContext('2d');
+        const modelKeys = Object.keys(modelsData);
+        const modelNames = modelKeys.map(k => modelsData[k].name.replace(' (Cosine Similarity)', '').replace(' (Euclidean Distance)', '').replace(' (Laplacian Distance)', ''));
+        const accuracies = modelKeys.map(k => modelsData[k].accuracy);
+        const f1Scores = modelKeys.map(k => modelsData[k].f1_macro * 100);
 
-    new Chart(allModelsCtx, {
-        type: 'bar',
-        data: {
-            labels: modelNames,
-            datasets: [
-                {
-                    label: 'Akurasi Uji (%)',
-                    data: accuracies,
-                    backgroundColor: '#006c4e',
-                    borderRadius: 6
+        new Chart(allModelsCtx, {
+            type: 'bar',
+            data: {
+                labels: modelNames,
+                datasets: [
+                    {
+                        label: 'Akurasi Uji (%)',
+                        data: accuracies,
+                        backgroundColor: '#006c4e',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'F1-Score Macro (%)',
+                        data: f1Scores,
+                        backgroundColor: '#78b0e3',
+                        borderRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(ctx) {
+                                return `${ctx.dataset.label}: ${ctx.raw.toFixed(2)}%`;
+                            }
+                        }
+                    }
                 },
-                {
-                    label: 'F1-Score Macro (%)',
-                    data: f1Scores,
-                    backgroundColor: '#78b0e3',
-                    borderRadius: 6
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { position: 'top' },
-                tooltip: {
-                    callbacks: {
-                        label: function(ctx) {
-                            return `${ctx.dataset.label}: ${ctx.raw.toFixed(2)}%`;
+                scales: {
+                    y: {
+                        min: 40,
+                        max: 100,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        title: { display: true, text: 'Persentase (%)' }
+                    },
+                    x: {
+                        ticks: {
+                            maxRotation: 35,
+                            minRotation: 25,
+                            font: { size: 10, weight: '600' }
                         }
                     }
                 }
-            },
-            scales: {
-                y: {
-                    min: 40,
-                    max: 100,
-                    grid: { color: 'rgba(0,0,0,0.05)' },
-                    title: { display: true, text: 'Persentase (%)' }
-                },
-                x: {
-                    ticks: {
-                        maxRotation: 35,
-                        minRotation: 25,
-                        font: { size: 10, weight: '600' }
-                    }
-                }
             }
-        }
-    });
+        });
+    }
 
     // Auto-load preset 1 into simulator on first load
     loadPreset('phishing');

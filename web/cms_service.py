@@ -43,7 +43,7 @@ def get_config():
     return {
         "supabase_url": DEFAULT_URL,
         "supabase_anon_key": DEFAULT_ANON_KEY,
-        "supabase_service_role_key": ""
+        "supabase_service_role_key": DEFAULT_SERVICE_KEY
     }
 
 
@@ -57,7 +57,7 @@ def save_config(cfg):
 
 def _get_active_key():
     cfg = get_config()
-    service_key = (cfg.get("supabase_service_role_key") or "").strip()
+    service_key = (cfg.get("supabase_service_role_key") or DEFAULT_SERVICE_KEY).strip()
     if service_key:
         return service_key, True
     return (cfg.get("supabase_anon_key") or DEFAULT_ANON_KEY).strip(), False
@@ -99,7 +99,8 @@ def _save_local_data(data):
 
 def _call_supabase(endpoint, method="GET", payload=None):
     cfg = get_config()
-    url = f"{cfg.get('supabase_url', DEFAULT_URL)}/rest/v1/{endpoint}"
+    base_url = (cfg.get("supabase_url") or DEFAULT_URL).strip()
+    url = f"{base_url}/rest/v1/{endpoint}"
     headers = _get_headers()
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
 

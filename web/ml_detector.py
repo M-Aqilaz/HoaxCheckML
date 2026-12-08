@@ -241,7 +241,7 @@ class HoaxMLDetector:
 
     def predict(self, text, model_name="bernoulli"):
         t_start = time.time()
-        if not text or not text.strip():
+        if not isinstance(text, str) or not text.strip():
             return {
                 "error": "Teks tidak boleh kosong.",
                 "status": "error"
@@ -377,7 +377,7 @@ class HoaxMLDetector:
 
     def simulate_pipeline(self, text, model_name="bernoulli"):
         t_start = time.time()
-        if not text or not text.strip():
+        if not isinstance(text, str) or not text.strip():
             return {"error": "Teks tidak boleh kosong.", "status": "error"}
 
         raw_text = text.strip()

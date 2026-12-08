@@ -30,11 +30,11 @@ except ImportError:
     import cms_service
 
 app = Flask(__name__)
-app.secret_key = "hoaxcheck-secret-key-pbl5"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "hoaxcheck-secret-key-pbl5")
 
-# Kredensial Login Admin
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "admin"
+# Kredensial Login Admin (dapat dioverride melalui environment variable)
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
@@ -156,16 +156,18 @@ def get_file_info(filepath):
 
 def get_file_list():
     files = []
-    if os.path.exists(UPLOAD_FOLDER):
-        for f in sorted(os.listdir(UPLOAD_FOLDER)):
-            path = os.path.join(UPLOAD_FOLDER, f)
+    upload_folder = app.config.get("UPLOAD_FOLDER", UPLOAD_FOLDER)
+    if os.path.exists(upload_folder):
+        for f in sorted(os.listdir(upload_folder)):
+            path = os.path.join(upload_folder, f)
             if os.path.isfile(path) and not f.startswith("."):
                 files.append(get_file_info(path))
     return files
 
 
 def get_model_info():
-    meta_path = os.path.join(MODEL_DIR, "model_metadata.json")
+    model_dir = app.config.get("MODEL_DIR", MODEL_DIR)
+    meta_path = os.path.join(model_dir, "model_metadata.json")
     if os.path.exists(meta_path):
         try:
             with open(meta_path, "r", encoding="utf-8") as f:
@@ -422,10 +424,11 @@ def train_view():
             f1 = round(f1_score(y_test, y_pred, average="macro", zero_division=0) * 100, 2)
 
             # 7. Simpan Model & Metadata
-            with open(os.path.join(MODEL_DIR, "model_bernoulli.pkl"), "wb") as f:
+            model_dir = app.config.get("MODEL_DIR", MODEL_DIR)
+            with open(os.path.join(model_dir, "model_bernoulli.pkl"), "wb") as f:
                 pickle.dump(model, f)
 
-            with open(os.path.join(MODEL_DIR, "tfidf_vectorizer.pkl"), "wb") as f:
+            with open(os.path.join(model_dir, "tfidf_vectorizer.pkl"), "wb") as f:
                 pickle.dump(tfidf, f)
 
             metadata = {
@@ -445,7 +448,7 @@ def train_view():
                 "trained_at": datetime.now().strftime("%d-%m-%Y %H:%M:%S")
             }
 
-            with open(os.path.join(MODEL_DIR, "model_metadata.json"), "w", encoding="utf-8") as f:
+            with open(os.path.join(model_dir, "model_metadata.json"), "w", encoding="utf-8") as f:
                 json.dump(metadata, f, indent=4)
 
             try:
@@ -660,6 +663,28 @@ def pipeline():
     )
 
 
+def _parse_text_and_model_payload():
+    """Ekstrak dan validasi field 'text' (wajib string non-kosong) dan 'model' dari JSON/form."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = request.form or {}
+
+    raw_text = data.get("text")
+    if raw_text is None:
+        raw_text = ""
+    if not isinstance(raw_text, str):
+        return None, None, "Field 'text' harus berupa teks (string)."
+
+    text = raw_text.strip()
+    if not text:
+        return None, None, "Field 'text' tidak boleh kosong."
+
+    model_name = data.get("model")
+    if not isinstance(model_name, str) or not model_name.strip():
+        model_name = "bernoulli"
+    return text, model_name.strip(), None
+
+
 @app.route("/api/pipeline/simulate", methods=["POST", "OPTIONS"])
 def api_pipeline_simulate():
     if request.method == "OPTIONS":
@@ -669,9 +694,11 @@ def api_pipeline_simulate():
         response.headers.add("Access-Control-Allow-Methods", "POST,OPTIONS")
         return response, 200
 
-    data = request.get_json(silent=True) or {}
-    text = data.get("text") or request.form.get("text", "")
-    model_name = data.get("model") or request.form.get("model", "bernoulli")
+    text, model_name, err_msg = _parse_text_and_model_payload()
+    if err_msg:
+        response = jsonify({"status": "error", "message": err_msg})
+        response.headers.add("Access-Control-Allow-Origin", "*")
+        return response, 400
 
     result = detector_engine.simulate_pipeline(text, model_name=model_name)
     response = jsonify(result)
@@ -693,14 +720,11 @@ def api_predict():
         response.headers.add("Access-Control-Allow-Methods", "POST,OPTIONS")
         return response, 200
 
-    data = request.get_json(silent=True) or request.form or {}
-    text = (data.get("text") or "").strip()
-    model_name = data.get("model") or "bernoulli"
-    
-    if not text:
+    text, model_name, err_msg = _parse_text_and_model_payload()
+    if err_msg:
         response = jsonify({
             "status": "error",
-            "message": "Field 'text' tidak boleh kosong."
+            "message": err_msg
         })
         response.headers.add("Access-Control-Allow-Origin", "*")
         return response, 400
@@ -794,8 +818,9 @@ def predict():
         flash("Teks berita tidak boleh kosong.", "warning")
         return redirect(url_for("train_view"))
 
-    model_path = os.path.join(MODEL_DIR, "model_bernoulli.pkl")
-    tfidf_path = os.path.join(MODEL_DIR, "tfidf_vectorizer.pkl")
+    model_dir = app.config.get("MODEL_DIR", MODEL_DIR)
+    model_path = os.path.join(model_dir, "model_bernoulli.pkl")
+    tfidf_path = os.path.join(model_dir, "tfidf_vectorizer.pkl")
 
     if not os.path.exists(model_path) or not os.path.exists(tfidf_path):
         flash("Model belum dilatih. Silakan klik tombol 'Mulai Training Sekarang' terlebih dahulu.", "danger")
@@ -1152,5 +1177,12 @@ def api_mobile_content():
 
 
 
+@app.route("/health", methods=["GET"])
+def health_check():
+    return jsonify({"status": "ok"}), 200
+
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=debug_mode)

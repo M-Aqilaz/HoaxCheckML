@@ -1,0 +1,22 @@
+.git/
+.gitignore
+.env
+.venv/
+web/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+web/supabase_config.json
+web/uploads/kaggle_news_2025/
+BahanUTS/
+klasifikasi/
+Pengujian_Supervised/
+Study_Case/
+transformer/
+docs/
+tests/
+*.ipynb
+Dokumen Perencanaan - HoaxCheck.xlsx
