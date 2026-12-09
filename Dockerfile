@@ -14,6 +14,11 @@ RUN pip install --no-cache-dir -r /app/web/requirements.txt
 COPY web /app/web
 COPY data /app/data
 
+RUN useradd --create-home --shell /bin/bash appuser \
+    && chown -R appuser:appuser /app/web
+
+USER appuser
+
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \

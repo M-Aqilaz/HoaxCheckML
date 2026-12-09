@@ -30,6 +30,7 @@
         {% endif %}
 
         <form action="/mobile-content/sync-now?tab={{ active_tab or 'tips' }}" method="POST" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-sm btn-outline-secondary py-1 px-2" style="font-size: 11px;" title="Coba kirim ulang semua item lokal yang pending ke Supabase">
                 <i class="bi bi-arrow-repeat me-1"></i>Sinkronkan Ulang
             </button>
@@ -180,11 +181,13 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                                         <i class="bi bi-pencil"></i> Edit
                                     </button>
                                     <form action="/mobile-content/tips/toggle/{{ tip.id }}" method="POST" style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-outline-success py-0 px-2" style="font-size: 11px;" title="Toggle Status">
                                             {% if tip.is_active %}<i class="bi bi-eye-slash"></i>{% else %}<i class="bi bi-eye"></i>{% endif %}
                                         </button>
                                     </form>
                                     <form action="/mobile-content/tips/delete/{{ tip.id }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus tips ini?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-outline-danger py-0 px-2" style="font-size: 11px;" title="Hapus">
                                             <i class="bi bi-trash"></i>
                                         </button>
@@ -221,6 +224,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                     </div>
                     <div class="card-body p-3">
                         <form action="/mobile-content/guide/save-content" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <div class="mb-2">
                                 <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Kutipan Jurnalisme (Quote Box):</label>
                                 <textarea name="quote_text" class="form-control form-control-sm" rows="3" required>{{ guide.content.quote_text if guide.content else '' }}</textarea>
@@ -283,6 +287,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                                                 <i class="bi bi-pencil"></i> Edit
                                             </button>
                                             <form action="/mobile-content/guide/delete-principle/{{ p.id }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus prinsip ini?');">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                 <button type="submit" class="btn btn-outline-danger py-0 px-2" style="font-size: 10px;">
                                                     <i class="bi bi-trash"></i>
                                                 </button>
@@ -325,6 +330,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
             </div>
             <div class="card-body p-3">
                 <form action="/mobile-content/about/save" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Tagline Utama:</label>
@@ -423,6 +429,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                         </div>
 
                         <form action="/mobile-content/notifications/save?type={{ notif_type or 'all' }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <div class="mb-2.5">
                                 <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 11px;">Judul Pengumuman:</label>
                                 <input type="text" name="title" class="form-control form-control-sm" required
@@ -556,6 +563,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                                                     <i class="bi bi-pencil"></i>
                                                 </button>
                                                 <form action="/mobile-content/notifications/toggle/{{ notif.id }}?type={{ notif_type or 'all' }}" method="POST" style="display:inline;">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                     <button type="submit" class="btn btn-outline-success py-0 px-2" style="font-size: 11px;"
                                                             title="{% if notif.is_unread %}Tandai Sudah Dibaca{% else %}Tandai Belum Dibaca{% endif %}">
                                                         {% if notif.is_unread %}<i class="bi bi-envelope-open"></i>{% else %}<i class="bi bi-envelope"></i>{% endif %}
@@ -563,6 +571,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                                                 </form>
                                                 <form action="/mobile-content/notifications/delete/{{ notif.id }}?type={{ notif_type or 'all' }}" method="POST"
                                                       style="display:inline;" onsubmit="return confirm('Hapus notifikasi ini?');">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                     <button type="submit" class="btn btn-outline-danger py-0 px-2" style="font-size: 11px;" title="Hapus">
                                                         <i class="bi bi-trash"></i>
                                                     </button>
@@ -603,6 +612,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="/mobile-content/tips/save" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-4">
                     <input type="hidden" name="id" id="tipInputId">
                     <input type="hidden" name="icon_name" id="tipInputIcon" value="fact_check">
@@ -752,6 +762,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="/mobile-content/notifications/save?type={{ notif_type or 'all' }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-4">
                     <input type="hidden" name="id" id="notifEditId">
                     <div class="mb-2.5">
@@ -806,6 +817,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="/mobile-content/guide/save-principle" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-3">
                     <input type="hidden" name="id" id="principleInputId">
                     <div class="row g-2">
@@ -853,6 +865,7 @@ CREATE POLICY "Admin full access for notifications" ON public.notifications FOR 
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="/mobile-content/config/save?tab={{ active_tab or 'tips' }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-3">
                     <div class="mb-2">
                         <label class="form-label small text-muted mb-1" style="font-size: 11px;">Supabase URL Proyek:</label>

@@ -5,7 +5,7 @@ import time
 import pickle
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 
 import pandas as pd
@@ -29,12 +29,73 @@ try:
 except ImportError:
     import cms_service
 
+try:
+    from web.security import (
+        LoginBruteForceProtector,
+        SlidingWindowRateLimiter,
+        build_csp_header,
+        env_int,
+        get_client_ip,
+        get_or_create_csrf_token,
+        security_logger,
+        validate_csrf_token,
+        verify_admin_credentials,
+    )
+except ImportError:
+    from security import (
+        LoginBruteForceProtector,
+        SlidingWindowRateLimiter,
+        build_csp_header,
+        env_int,
+        get_client_ip,
+        get_or_create_csrf_token,
+        security_logger,
+        validate_csrf_token,
+        verify_admin_credentials,
+    )
+
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "hoaxcheck-secret-key-pbl5")
+
+# Security Hardening: Session, Cookie, Upload Limits & Proxy Config
+SESSION_TIMEOUT_MINUTES = env_int("SESSION_TIMEOUT_MINUTES", 60)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "false").lower() == "true",
+    PERMANENT_SESSION_LIFETIME=timedelta(minutes=SESSION_TIMEOUT_MINUTES),
+    MAX_CONTENT_LENGTH=env_int("MAX_CONTENT_LENGTH_MB", 16) * 1024 * 1024,
+    TRUSTED_PROXY_COUNT=env_int("TRUSTED_PROXY_COUNT", 0),
+    CSRF_ENABLED=True,
+)
 
 # Kredensial Login Admin (dapat dioverride melalui environment variable)
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin")
+ADMIN_PASSWORD_HASH = os.environ.get("ADMIN_PASSWORD_HASH", "").strip()
+
+# Brute-Force & Rate Limiting Protectors
+login_protector = LoginBruteForceProtector(
+    max_attempts=env_int("LOGIN_MAX_ATTEMPTS", 5),
+    window_seconds=env_int("LOGIN_WINDOW_SECONDS", 300),
+    lockout_seconds=env_int("LOGIN_LOCKOUT_SECONDS", 900),
+    max_lockout_seconds=env_int("LOGIN_MAX_LOCKOUT_SECONDS", 3600),
+    account_max_attempts=env_int("LOGIN_ACCOUNT_MAX_ATTEMPTS", 10),
+)
+rate_limiter = SlidingWindowRateLimiter()
+
+LOGIN_POST_RATE_LIMIT = env_int("LOGIN_POST_RATE_LIMIT", 20)
+LOGIN_GET_RATE_LIMIT = env_int("LOGIN_GET_RATE_LIMIT", 60)
+ADMIN_RATE_LIMIT_MAX = env_int("ADMIN_RATE_LIMIT_MAX", 60)
+API_RATE_LIMIT_MAX = env_int("API_RATE_LIMIT_MAX", 300)
+RATE_LIMIT_WINDOW_SECONDS = env_int("RATE_LIMIT_WINDOW_SECONDS", 60)
+MAX_PREDICT_TEXT_LENGTH = env_int("MAX_PREDICT_TEXT_LENGTH", 50000)
+
+if not app.config.get("TESTING"):
+    if app.secret_key == "hoaxcheck-secret-key-pbl5":
+        security_logger.warning("WEAK_CONFIG_WARNING: FLASK_SECRET_KEY masih menggunakan nilai default.")
+    if not ADMIN_PASSWORD_HASH and ADMIN_PASSWORD == "admin":
+        security_logger.warning("WEAK_CONFIG_WARNING: ADMIN_PASSWORD masih default 'admin' dan ADMIN_PASSWORD_HASH belum diset.")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
@@ -96,6 +157,128 @@ RSS_SOURCES = {
         ]
     }
 }
+
+
+# -------------------------------------------------------------
+# SECURITY HOOKS (CSRF, RATE LIMIT, IDLE TIMEOUT, HEADERS)
+# -------------------------------------------------------------
+
+@app.context_processor
+def inject_security_context():
+    return {"csrf_token": lambda: get_or_create_csrf_token(session)}
+
+
+def _current_client_ip():
+    return get_client_ip(request, app.config.get("TRUSTED_PROXY_COUNT", 0))
+
+
+def _rate_limit_response(retry_after, is_api=False):
+    if is_api:
+        resp = jsonify({
+            "status": "error",
+            "message": f"Terlalu banyak permintaan. Coba lagi dalam {retry_after} detik.",
+        })
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Retry-After"] = str(retry_after)
+        return resp, 429
+    flash(f"Terlalu banyak permintaan. Silakan tunggu {retry_after} detik sebelum mencoba lagi.", "danger")
+    return render_template("login.html", lockout_seconds=retry_after), 429, {"Retry-After": str(retry_after)}
+
+
+@app.before_request
+def enforce_security_policies():
+    client_ip = _current_client_ip()
+    path = request.path
+
+    # 1. Idle Session Timeout Enforcement
+    if session.get("logged_in"):
+        last_active = session.get("last_active")
+        now_ts = int(time.time())
+        timeout_sec = max(60, int(app.config.get("PERMANENT_SESSION_LIFETIME", timedelta(minutes=60)).total_seconds()))
+        if isinstance(last_active, (int, float)) and (now_ts - last_active) > timeout_sec:
+            expired_user = session.get("username", "unknown")
+            session.clear()
+            security_logger.info("SESSION_EXPIRED ip=%s user=%s", client_ip, expired_user)
+            flash("Sesi Anda telah berakhir karena tidak aktif. Silakan masuk kembali.", "warning")
+            return redirect(url_for("login"))
+        session["last_active"] = now_ts
+
+    # 2. Sliding-Window Rate Limiting per Endpoint Group
+    if path == "/login":
+        if request.method == "POST":
+            allowed, retry_after, _ = rate_limiter.allow(
+                f"login_post:{client_ip}", LOGIN_POST_RATE_LIMIT, RATE_LIMIT_WINDOW_SECONDS
+            )
+            if not allowed:
+                security_logger.warning("RATE_LIMIT_EXCEEDED endpoint=/login_post ip=%s", client_ip)
+                return _rate_limit_response(retry_after, is_api=False)
+        elif request.method == "GET":
+            allowed, retry_after, _ = rate_limiter.allow(
+                f"login_get:{client_ip}", LOGIN_GET_RATE_LIMIT, RATE_LIMIT_WINDOW_SECONDS
+            )
+            if not allowed:
+                security_logger.warning("RATE_LIMIT_EXCEEDED endpoint=/login_get ip=%s", client_ip)
+                return _rate_limit_response(retry_after, is_api=False)
+    elif path.startswith("/api/") and request.method != "OPTIONS":
+        allowed, retry_after, _ = rate_limiter.allow(
+            f"api:{client_ip}", API_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS
+        )
+        if not allowed:
+            security_logger.warning("RATE_LIMIT_EXCEEDED endpoint=%s ip=%s", path, client_ip)
+            return _rate_limit_response(retry_after, is_api=True)
+    elif request.method == "POST" and not path.startswith("/api/"):
+        allowed, retry_after, _ = rate_limiter.allow(
+            f"admin_post:{client_ip}", ADMIN_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS
+        )
+        if not allowed:
+            security_logger.warning("RATE_LIMIT_EXCEEDED endpoint=%s ip=%s", path, client_ip)
+            resp = jsonify({"status": "error", "message": "Terlalu banyak permintaan."}) if request.is_json else None
+            if resp is not None:
+                resp.headers["Retry-After"] = str(retry_after)
+                return resp, 429
+            flash(f"Terlalu banyak permintaan. Coba lagi dalam {retry_after} detik.", "danger")
+            return redirect(request.referrer or url_for("dataset_view")), 429
+
+    # 3. CSRF Protection for State-Changing Form Routes
+    should_enforce_csrf = app.config.get("CSRF_ENABLED", True) and (
+        not app.config.get("TESTING") or app.config.get("CSRF_ENFORCE_IN_TESTS", False)
+    )
+    if should_enforce_csrf and request.method in ("POST", "PUT", "PATCH", "DELETE") and not path.startswith("/api/"):
+        provided_token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
+        if not validate_csrf_token(session, provided_token):
+            security_logger.warning("CSRF_VALIDATION_FAILED path=%s ip=%s", path, client_ip)
+            flash("Sesi keamanan (CSRF) tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman dan coba lagi.", "danger")
+            if path == "/login":
+                return render_template("login.html"), 403
+            return "CSRF token tidak valid atau kedaluwarsa.", 403
+
+
+@app.after_request
+def apply_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Content-Security-Policy", build_csp_header())
+    if request.is_secure or app.config.get("SESSION_COOKIE_SECURE"):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+
+    # Prevent caching of authenticated admin pages and login page
+    if session.get("logged_in") or request.path in ("/login", "/logout"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
+@app.errorhandler(413)
+def request_entity_too_large(_err):
+    if request.path.startswith("/api/"):
+        resp = jsonify({"status": "error", "message": "Ukuran payload melebihi batas maksimum."})
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        return resp, 413
+    flash("Ukuran file atau permintaan melebihi batas maksimum yang diizinkan.", "danger")
+    return redirect(request.referrer or url_for("dataset_view")), 413
 
 
 # -------------------------------------------------------------
@@ -267,23 +450,65 @@ def login():
     if session.get("logged_in"):
         return redirect(url_for("dataset_view"))
 
+    client_ip = _current_client_ip()
+
     if request.method == "POST":
         username = request.form.get("username", "").strip()
-        password = request.form.get("password", "").strip()
+        password = request.form.get("password", "")
 
-        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+        blocked, retry_after = login_protector.is_blocked(client_ip, username)
+        if blocked:
+            security_logger.warning("LOGIN_LOCKED_ATTEMPT ip=%s user=%s retry_after=%s", client_ip, username or "-", retry_after)
+            flash(
+                f"Terlalu banyak percobaan login gagal. Akses dikunci sementara selama {retry_after} detik.",
+                "danger",
+            )
+            return render_template("login.html", lockout_seconds=retry_after), 429, {"Retry-After": str(retry_after)}
+
+        if verify_admin_credentials(
+            username,
+            password,
+            expected_username=ADMIN_USERNAME,
+            expected_password=ADMIN_PASSWORD,
+            expected_password_hash=ADMIN_PASSWORD_HASH,
+        ):
+            login_protector.record_success(client_ip, username)
+            session.clear()  # Prevent session fixation
+            session.permanent = True
+            now_ts = int(time.time())
             session["logged_in"] = True
             session["username"] = username
+            session["login_at"] = now_ts
+            session["last_active"] = now_ts
+            get_or_create_csrf_token(session)
+            security_logger.info("LOGIN_SUCCESS ip=%s user=%s", client_ip, username)
             flash("Selamat datang kembali, Admin!", "success")
             return redirect(url_for("dataset_view"))
-        else:
-            flash("Username atau password salah. Silakan coba lagi.", "danger")
 
-    return render_template("login.html")
+        locked_now, retry_after, remaining = login_protector.record_failure(client_ip, username)
+        if locked_now:
+            security_logger.warning("LOGIN_LOCKED ip=%s user=%s duration=%s", client_ip, username or "-", retry_after)
+            flash(
+                f"Terlalu banyak percobaan login gagal. Akses dikunci sementara selama {retry_after} detik.",
+                "danger",
+            )
+            return render_template("login.html", lockout_seconds=retry_after), 429, {"Retry-After": str(retry_after)}
+
+        security_logger.warning("LOGIN_FAILED ip=%s user=%s remaining=%s", client_ip, username or "-", remaining)
+        flash(
+            f"Username atau password salah. Silakan coba lagi. (Sisa percobaan: {remaining})",
+            "danger",
+        )
+        return render_template("login.html", remaining_attempts=remaining)
+
+    blocked, retry_after = login_protector.is_blocked(client_ip)
+    return render_template("login.html", lockout_seconds=retry_after if blocked else 0)
 
 
 @app.route("/logout")
 def logout():
+    if session.get("logged_in"):
+        security_logger.info("LOGOUT ip=%s user=%s", _current_client_ip(), session.get("username", "-"))
     session.clear()
     flash("Anda telah berhasil keluar (logout).", "info")
     return redirect(url_for("login"))
@@ -678,6 +903,8 @@ def _parse_text_and_model_payload():
     text = raw_text.strip()
     if not text:
         return None, None, "Field 'text' tidak boleh kosong."
+    if len(text) > MAX_PREDICT_TEXT_LENGTH:
+        return None, None, f"Field 'text' melebihi batas maksimum {MAX_PREDICT_TEXT_LENGTH} karakter."
 
     model_name = data.get("model")
     if not isinstance(model_name, str) or not model_name.strip():
@@ -737,9 +964,10 @@ def api_predict():
         response.headers.add("Access-Control-Allow-Origin", "*")
         return response
     except Exception as e:
+        security_logger.exception("API_PREDICT_ERROR: %s", e)
         response = jsonify({
             "status": "error",
-            "message": str(e)
+            "message": "Terjadi kesalahan internal saat memproses prediksi."
         })
         response.headers.add("Access-Control-Allow-Origin", "*")
         return response, 500
@@ -759,7 +987,11 @@ def upload():
 
     if file and allowed_file(file.filename):
         filename = secure_filename(file.filename)
+        if not filename or not allowed_file(filename):
+            flash("Nama file tidak valid.", "danger")
+            return redirect(url_for("dataset_view"))
         file.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
+        security_logger.info("FILE_UPLOADED ip=%s user=%s file=%s", _current_client_ip(), session.get("username", "-"), filename)
         flash(f"File '{filename}' berhasil diunggah.", "success")
     else:
         flash("Format file tidak didukung. Gunakan .xlsx, .xls, atau .csv.", "danger")
@@ -851,20 +1083,21 @@ def predict():
 @app.route("/preview/<filename>")
 @login_required
 def preview_file(filename):
-    filepath = os.path.join(app.config["UPLOAD_FOLDER"], secure_filename(filename))
-    if not os.path.exists(filepath):
+    safe_name = secure_filename(filename)
+    filepath = os.path.join(app.config["UPLOAD_FOLDER"], safe_name)
+    if not safe_name or not os.path.isfile(filepath):
         flash("File tidak ditemukan.", "danger")
         return redirect(url_for("dataset_view"))
 
     try:
-        if filename.endswith(".csv"):
+        if safe_name.endswith(".csv"):
             df = pd.read_csv(filepath, nrows=10, on_bad_lines="skip")
         else:
             df = pd.read_excel(filepath, nrows=10)
 
         columns = list(df.columns)
         records = df.to_dict(orient="records")
-        return render_template("preview.html", filename=filename, columns=columns, rows=records, total_preview=len(df))
+        return render_template("preview.html", filename=safe_name, columns=columns, rows=records, total_preview=len(df))
     except Exception as e:
         flash(f"Gagal membaca file untuk preview: {e}", "danger")
         return redirect(url_for("dataset_view"))
@@ -873,16 +1106,21 @@ def preview_file(filename):
 @app.route("/download/<filename>")
 @login_required
 def download_file(filename):
-    return send_from_directory(app.config["UPLOAD_FOLDER"], secure_filename(filename), as_attachment=True)
+    safe_name = secure_filename(filename)
+    if not safe_name:
+        return ("File tidak ditemukan.", 404)
+    return send_from_directory(app.config["UPLOAD_FOLDER"], safe_name, as_attachment=True)
 
 
 @app.route("/delete/<filename>", methods=["POST"])
 @login_required
 def delete(filename):
-    path = os.path.join(app.config["UPLOAD_FOLDER"], secure_filename(filename))
-    if os.path.exists(path):
+    safe_name = secure_filename(filename)
+    path = os.path.join(app.config["UPLOAD_FOLDER"], safe_name)
+    if safe_name and os.path.isfile(path):
         os.remove(path)
-        flash(f"File '{filename}' berhasil dihapus.", "success")
+        security_logger.info("FILE_DELETED ip=%s user=%s file=%s", _current_client_ip(), session.get("username", "-"), safe_name)
+        flash(f"File '{safe_name}' berhasil dihapus.", "success")
     else:
         flash("File tidak ditemukan.", "danger")
     return redirect(url_for("dataset_view"))
