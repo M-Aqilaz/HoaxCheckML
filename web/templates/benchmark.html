@@ -70,6 +70,48 @@
             letter-spacing: -0.01em;
             margin: 0;
             padding: 0;
+            overflow-x: clip;
+        }
+
+        /* MOBILE TOPBAR */
+        .mobile-topbar {
+            display: none;
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            background-color: var(--sidebar-bg);
+            color: #ffffff;
+            padding: 10px 14px;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .mobile-menu-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            border-radius: 8px;
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            cursor: pointer;
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1040;
+            backdrop-filter: blur(2px);
+        }
+
+        .sidebar-overlay.show {
+            display: block;
         }
 
         /* SIDEBAR (Compact) */
@@ -85,7 +127,9 @@
             padding: 16px 10px;
             display: flex;
             flex-direction: column;
-            z-index: 1000;
+            z-index: 1050;
+            overflow-y: auto;
+            transition: transform 0.25s ease;
         }
 
         .sidebar-brand {
@@ -151,6 +195,27 @@
             margin-left: var(--sidebar-width);
             padding: 20px 28px;
             min-height: 100vh;
+            max-width: 100%;
+        }
+
+        @media (max-width: 991.98px) {
+            .mobile-topbar {
+                display: flex;
+            }
+
+            .sidebar {
+                transform: translateX(-100%);
+                width: 260px;
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 14px 12px;
+            }
         }
 
         .card-clean {
@@ -311,16 +376,38 @@
 </head>
 <body>
 
+<!-- MOBILE TOPBAR -->
+<header class="mobile-topbar d-lg-none">
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="mobile-menu-btn" id="sidebarToggle" aria-label="Buka menu">
+            <i class="bi bi-list"></i>
+        </button>
+        <div class="d-flex align-items-center gap-2">
+            <div class="brand-icon" style="width: 28px; height: 28px; font-size: 14px;">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div class="brand-title" style="font-size: 0.92rem;">HoaxCheck</div>
+        </div>
+    </div>
+</header>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
 <!-- SIDEBAR -->
-<aside class="sidebar">
-    <div class="sidebar-brand">
-        <div class="brand-icon">
-            <i class="bi bi-shield-check fs-5"></i>
+<aside class="sidebar" id="appSidebar">
+    <div class="sidebar-brand justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+            <div class="brand-icon">
+                <i class="bi bi-shield-check fs-5"></i>
+            </div>
+            <div>
+                <div class="brand-title">HoaxCheck</div>
+                <div class="brand-subtitle">AI & ML Verification Studio</div>
+            </div>
         </div>
-        <div>
-            <div class="brand-title">HoaxCheck</div>
-            <div class="brand-subtitle">AI & ML Verification Studio</div>
-        </div>
+        <button type="button" class="btn btn-sm text-white-50 d-lg-none p-1" id="sidebarClose" aria-label="Tutup menu">
+            <i class="bi bi-x-lg"></i>
+        </button>
     </div>
 
     <div class="nav flex-column mb-auto">
@@ -680,6 +767,30 @@ new Chart(ctxMem, {
         }
     }
 });
+</script>
+<script>
+    (function() {
+        const sidebar = document.getElementById('appSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const closeBtn = document.getElementById('sidebarClose');
+
+        function openSidebar() {
+            if (sidebar) sidebar.classList.add('show');
+            if (overlay) overlay.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSidebar() {
+            if (sidebar) sidebar.classList.remove('show');
+            if (overlay) overlay.classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        if (toggleBtn) toggleBtn.addEventListener('click', openSidebar);
+        if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+        if (overlay) overlay.addEventListener('click', closeSidebar);
+    })();
 </script>
 </body>
 </html>
