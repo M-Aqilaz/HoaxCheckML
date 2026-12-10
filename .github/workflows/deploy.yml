@@ -54,7 +54,13 @@ jobs:
           COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
         run: |
-          curl -fsS --retry 2 --max-time 30 \
+          HTTP_CODE=$(curl -sS -o /tmp/coolify_resp.txt -w "%{http_code}" \
+            --retry 2 --max-time 30 \
             -X POST "$COOLIFY_WEBHOOK_URL" \
-            -H "Authorization: Bearer $COOLIFY_TOKEN" \
-            -w "\nCoolify deploy triggered (HTTP %{http_code})\n"
+            -H "Authorization: Bearer $COOLIFY_TOKEN")
+          echo "Coolify HTTP status: $HTTP_CODE"
+          cat /tmp/coolify_resp.txt
+          echo ""
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi
