@@ -214,6 +214,17 @@
             .main-content {
                 margin-left: 0;
                 padding: 14px 12px;
+                width: 100%;
+                overflow-x: hidden;
+            }
+
+            .row > *, .card-modern {
+                min-width: 0;
+            }
+
+            .font-monospace, code, pre {
+                overflow-wrap: anywhere;
+                word-break: break-word;
             }
 
             .card-header-modern {
@@ -470,25 +481,6 @@
 </head>
 <body>
 
-<!-- MOBILE TOPBAR -->
-<header class="mobile-topbar d-lg-none">
-    <div class="d-flex align-items-center gap-2">
-        <button type="button" class="mobile-menu-btn" id="sidebarToggle" aria-label="Buka menu">
-            <i class="bi bi-list"></i>
-        </button>
-        <div class="d-flex align-items-center gap-2">
-            <div class="brand-icon" style="width: 28px; height: 28px; font-size: 14px;">
-                <i class="bi bi-shield-check"></i>
-            </div>
-            <div>
-                <div class="brand-title" style="font-size: 0.92rem;">HoaxCheck</div>
-            </div>
-        </div>
-    </div>
-</header>
-
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
-
 <!-- SIDEBAR -->
 <aside class="sidebar" id="appSidebar">
     <div class="sidebar-brand justify-content-between">
@@ -566,6 +558,28 @@
         </div>
     </div>
 </aside>
+
+<!-- MOBILE TOPBAR -->
+<header class="mobile-topbar d-lg-none">
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="mobile-menu-btn" id="sidebarToggle" aria-label="Buka menu">
+            <i class="bi bi-list"></i>
+        </button>
+        <div class="d-flex align-items-center gap-2">
+            <div class="brand-icon" style="width: 28px; height: 28px; font-size: 14px;">
+                <i class="bi bi-shield-check"></i>
+            </div>
+            <div>
+                <div class="brand-title" style="font-size: 0.92rem;">HoaxCheck</div>
+            </div>
+        </div>
+    </div>
+    <a href="/logout" class="btn btn-outline-danger btn-sm py-1 px-2" style="font-size: 11px; border-radius: 6px;">
+        Logout
+    </a>
+</header>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <!-- MAIN CONTENT -->
 <main class="main-content">
